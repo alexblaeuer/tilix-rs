@@ -3,6 +3,9 @@
 A port of the [Tilix](https://github.com/gnunn1/tilix) tiling terminal emulator from D and GTK 3 to Rust and GTK 4.
 It uses its own application and settings IDs, so it installs beside Tilix.
 
+**Unofficial:** this is an independent project, not affiliated with or endorsed by the Tilix project. Please report
+problems with Tilix-rs here and not to Tilix.
+
 **Status:** all 8 milestones are done. [PARITY.md](PARITY.md) lists every feature of Tilix 1.9.7, what differs and what was left out.
 
 ## Build and install
@@ -29,7 +32,24 @@ To try it without installing, use `cargo run`.
     cargo test
     tests/smoke.sh      # needs xvfb-run and dbus-run-session
 
-## License
+## Made with AI
 
-MPL-2.0, like Tilix. The icons are under LGPL-3.0 or CC-BY-SA-3.0, see [data/icons/LICENSE](data/icons/LICENSE), and
-`data/scripts/tilix-rs_int.sh` is under GPL-3.0 or later.
+The code, tests and documentation of this port were written by Claude, an AI model from Anthropic, in Claude Code. Alex
+Bläuer decided the scope and features, and tries the app out. Commits written this way have a `Co-Authored-By: Claude`
+line, and [CLAUDE.md](CLAUDE.md) has the instructions the AI works with.
+
+Features were tested with unit tests and by running the app in virtual desktop sessions. Not everything has been checked
+on a real desktop: [PARITY.md](PARITY.md) lists what still has to be tried by hand.
+
+## License and credits
+
+Tilix was written by Gerald Nunn and [many contributors](https://github.com/gnunn1/tilix/blob/master/CREDITS.md). This
+port is based on their code and design.
+
+| Part | License |
+|---|---|
+| Everything not listed below | [MPL-2.0](LICENSE), like Tilix |
+| Icons in `data/icons` | [LGPL-3.0](LICENSES/LGPL-3.0.txt) or CC-BY-SA-3.0, see [data/icons/LICENSE](data/icons/LICENSE) |
+| `data/scripts/tilix-rs_int.sh` | [GPL-3.0](LICENSES/GPL-3.0.txt) or later |
+
+The LGPL adds to the GPL, so both texts are included.

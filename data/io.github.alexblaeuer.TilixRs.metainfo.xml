@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.alexblaeuer.TilixRs</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MPL-2.0</project_license>
+  <project_license>MPL-2.0 AND LGPL-3.0-only AND GPL-3.0-or-later</project_license>
 
   <name>Tilix-rs</name>
   <summary>A tiling terminal emulator</summary>
@@ -17,7 +17,8 @@
 
   <description>
     <p>
-      Tilix-rs is a port of the Tilix terminal emulator to Rust and GTK 4. It is not made by the developers of Tilix.
+      Tilix-rs is an unofficial port of the Tilix terminal emulator to Rust and GTK 4. It is not affiliated with the Tilix
+      project.
     </p>
     <p>It lets you:</p>
     <ul>

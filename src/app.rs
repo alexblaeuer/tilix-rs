@@ -325,7 +325,7 @@ fn show_about(app: &gtk::Application) {
         .program_name("Tilix-rs")
         .logo_icon_name(settings::APP_ID)
         .version(env!("CARGO_PKG_VERSION"))
-        .comments("A tiling terminal emulator. Port of Tilix to Rust and GTK 4.")
+        .comments("A tiling terminal emulator. Unofficial port of Tilix to Rust and GTK 4, not affiliated with the Tilix project.")
         .copyright("Based on Tilix, Copyright © 2020 Gerald Nunn")
         .license_type(gtk::License::Mpl20)
         .modal(true)

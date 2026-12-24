@@ -7,4 +7,7 @@ Commons, 171 Second Street, Suite 300, San Francisco, California 94105, USA.
 
 The icons were donated by or inspired from the GNOME Project (http://www.gnome.org)
 
+The text of the LGPL v3 is in LICENSES/LGPL-3.0.txt, and that of the GPL v3, which it adds to, in
+LICENSES/GPL-3.0.txt.
+
 Changes for Tilix-rs: the application icon has another color and name, and the split icons are saved as plain paths.
