@@ -12,7 +12,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Key | Action | Default | D source | M | Status | Notes |
 |---|---|---|---|---|---|---|
-| `app-new-window` | Open a new window | `<Shift><Ctrl>N` | application.d:202 | 2 | todo |  |
+| `app-new-window` | Open a new window | `<Shift><Ctrl>N` | application.d:202 | 2 | done |  |
 | `app-new-session` | Open a new session | `<Shift><Ctrl>T` | application.d:200 | 2 | todo |  |
 | `app-preferences` | Open preferences | `disabled` | application.d:204 | 4 | todo |  |
 | `app-shortcuts` | Show keyboard shortcuts | `disabled` | application.d:207 | 4 | todo |  |
@@ -69,28 +69,28 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-maximize` | Maximize terminal | `<Shift><Ctrl>X` | terminal/terminal.d:633 | 2 | todo |  |
 | `terminal-profile-preference` | Current profile preferences | `disabled` | terminal/terminal.d:737 | 4 | todo |  |
 | `terminal-read-only` | Toggle read only | `disabled` | terminal/terminal.d:646 | 5 | todo |  |
-| `terminal-reset` | Reset the terminal | `disabled` | terminal/terminal.d:669 | 1 | todo |  |
-| `terminal-reset-and-clear` | Reset and clear the terminal | `disabled` | terminal/terminal.d:676 | 1 | todo |  |
-| `terminal-copy` | Copy | `<Ctrl><Shift>c` | terminal/terminal.d:514 | 1 | todo |  |
-| `terminal-copy-as-html` | Copy As HTML | `disabled` | terminal/terminal.d:520 | 1 | todo |  |
-| `terminal-paste` | Paste | `<Ctrl><Shift>v` | terminal/terminal.d:527 | 1 | todo |  |
-| `terminal-paste-primary` | Paste selection | `<Shift>Insert` | terminal/terminal.d:544 | 1 | todo |  |
+| `terminal-reset` | Reset the terminal | `disabled` | terminal/terminal.d:669 | 1 | done |  |
+| `terminal-reset-and-clear` | Reset and clear the terminal | `disabled` | terminal/terminal.d:676 | 1 | done |  |
+| `terminal-copy` | Copy | `<Ctrl><Shift>c` | terminal/terminal.d:514 | 1 | done |  |
+| `terminal-copy-as-html` | Copy As HTML | `disabled` | terminal/terminal.d:520 | 1 | done |  |
+| `terminal-paste` | Paste | `<Ctrl><Shift>v` | terminal/terminal.d:527 | 1 | done |  |
+| `terminal-paste-primary` | Paste selection | `<Shift>Insert` | terminal/terminal.d:544 | 1 | done |  |
 | `terminal-advanced-paste` | Advanced paste | `disabled` | terminal/terminal.d:561 | 5 | todo |  |
-| `terminal-select-all` | Select all | `<Ctrl><Shift>a` | terminal/terminal.d:577 | 1 | todo |  |
-| `terminal-unselect-all` | Unselect all | `disabled` | terminal/terminal.d:578 | 1 | todo |  |
-| `terminal-zoom-in` | Zoom in | `<Ctrl>plus` | terminal/terminal.d:593 | 1 | todo |  |
-| `terminal-zoom-out` | Zoom out | `<Ctrl>minus` | terminal/terminal.d:596 | 1 | todo |  |
-| `terminal-zoom-normal` | Zoom normal size | `<Ctrl>0` | terminal/terminal.d:599 | 1 | todo |  |
+| `terminal-select-all` | Select all | `<Ctrl><Shift>a` | terminal/terminal.d:577 | 1 | done |  |
+| `terminal-unselect-all` | Unselect all | `disabled` | terminal/terminal.d:578 | 1 | done |  |
+| `terminal-zoom-in` | Zoom in | `<Ctrl>plus` | terminal/terminal.d:593 | 1 | done |  |
+| `terminal-zoom-out` | Zoom out | `<Ctrl>minus` | terminal/terminal.d:596 | 1 | done |  |
+| `terminal-zoom-normal` | Zoom normal size | `<Ctrl>0` | terminal/terminal.d:599 | 1 | done |  |
 | `terminal-save` | Save terminal contents | `disabled` | terminal/terminal.d:734 | 5 | todo |  |
 | `terminal-insert-number` | Insert terminal number | `disabled` | terminal/terminal.d:700 | 5 | todo |  |
 | `terminal-insert-password` | Insert password | `disabled` | terminal/terminal.d:710 | 7 | todo |  |
 | `terminal-title-style` | Cycle title style | `disabled` | terminal/terminal.d:604 | 3 | todo |  |
 | `terminal-select-bookmark` | Select bookmark | `<Ctrl><Shift>b` | terminal/terminal.d:769 | 7 | todo |  |
 | `terminal-add-bookmark` | Add bookmark | `disabled` | terminal/terminal.d:764 | 7 | todo |  |
-| `terminal-scroll-up` | Scroll up | `<Ctrl><Shift>Up` | terminal/terminal.d:774 | 1 | todo |  |
-| `terminal-scroll-down` | Scroll down | `<Ctrl><Shift>Down` | terminal/terminal.d:779 | 1 | todo |  |
-| `terminal-page-up` | Page up | `<Shift>Page_Up` | terminal/terminal.d:784 | 1 | todo |  |
-| `terminal-page-down` | Page down | `<Shift>Page_Down` | terminal/terminal.d:789 | 1 | todo |  |
+| `terminal-scroll-up` | Scroll up | `<Ctrl><Shift>Up` | terminal/terminal.d:774 | 1 | done |  |
+| `terminal-scroll-down` | Scroll down | `<Ctrl><Shift>Down` | terminal/terminal.d:779 | 1 | done |  |
+| `terminal-page-up` | Page up | `<Shift>Page_Up` | terminal/terminal.d:784 | 1 | done |  |
+| `terminal-page-down` | Page down | `<Shift>Page_Down` | terminal/terminal.d:789 | 1 | done |  |
 | `terminal-monitor-silence` | Monitor silence | `disabled` | terminal/terminal.d:655 | 6 | todo |  |
 | `terminal-sync-input-override` | Override input synchronization | `disabled` | terminal/terminal.d:687 | 5 | todo |  |
 | `terminal-file-browser` | Open file browser | `disabled` | terminal/terminal.d:661 | 5 | todo |  |
@@ -104,14 +104,14 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Action | Behaviour | D source | M | Status | Notes |
 |---|---|---|---|---|---|
 | `app.activate-session`, `app.activate-terminal` | Raise a session/terminal from a notification | application.d:167 | 6 | todo |  |
-| `app.about` | About dialog | application.d:167 | 1 | todo |  |
+| `app.about` | About dialog | application.d:167 | 1 | done |  |
 | `app.quit` | Quit, prompting once for all windows | application.d:167 | 2 | todo |  |
 | `app.command` | Never registered in Tilix | application.d:738 | - | dropped | Dead code in Tilix |
 | `win.view-session-switcher` | Open sidebar as switcher | appwindow.d:145 | 2 | todo |  |
 | `terminal.profile-select` | Switch profile; also target of each profile's own shortcut | terminal/terminal.d:453 | 3 | todo |  |
 | `terminal.encoding-select`, `terminal.encoding-preference` | Pick encoding / open Encoding page | terminal/terminal.d:472 | 5 | todo |  |
 | `terminal.copy-link`, `terminal.open-link` | Link under pointer | terminal/terminal.d:1805 | 5 | todo |  |
-| Fixed extra accelerators | Shift+Ctrl+Insert pastes, Shift+Insert pastes primary, always | application.d:828 | 1 | todo |  |
+| Fixed extra accelerators | Shift+Ctrl+Insert pastes, Shift+Insert pastes primary, always | application.d:828 | 1 | done |  |
 
 ## Global settings (67)
 
@@ -121,18 +121,18 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `window-save-state` | b | `false` | appwindow.d:1234 | 3 | todo |  |
 | `window-style` | enum Window.Style | `'normal'` | appwindow.d:1670 | 3 | todo |  |
 | `app-title` | s | `'${appName}:${sessionName}'` | appwindow.d:423 | 3 | todo |  |
-| `auto-hide-mouse` | b | `false` | terminal/terminal.d:2371 | 3 | todo |  |
+| `auto-hide-mouse` | b | `false` | terminal/terminal.d:2371 | 3 | partial | Applied live; needs a check by hand |
 | `prompt-on-new-session` | b | `false` | appwindow.d:1960 | 2 | todo |  |
 | `prompt-on-close` | b | `true` | appwindow.d:1197 | 2 | todo |  |
 | `prompt-on-close-process` | b | `true` | closedialog.d:46 | 2 | todo |  |
 | `prompt-on-delete-profile` | b | `true` | prefeditor/prefdialog.d:366 | 4 | todo |  |
 | `session-name` | s | `'${title}'` | session.d:767 | 2 | todo |  |
 | `enable-transparency` | b | `true` | appwindow.d:1706 | 3 | todo |  |
-| `terminal-title-style` | enum Tilix.Terminal.Title | `'normal'` | terminal/terminal.d:605 | 3 | todo |  |
+| `terminal-title-style` | enum Tilix.Terminal.Title | `'normal'` | terminal/terminal.d:605 | 3 | partial | normal and none work; small follows in M3 |
 | `terminal-title-show-when-single` | b | `true` | terminal/terminal.d:1288 | 2 | todo |  |
 | `enable-wide-handle` | b | `false` | session.d:198 | 2 | todo |  |
 | `close-with-last-session` | b | `true` | appwindow.d:792 | 2 | todo |  |
-| `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | todo |  |
+| `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | partial | Applied live, no restart needed; look not checked |
 | `theme-variant` | enum Tilix.ThemeVariant | `'system'` | application.d:492 | 3 | todo |  |
 | `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | todo |  |
 | `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | todo | Foreground process group polling replaces the patched VTE signal |
@@ -175,7 +175,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | todo |  |
 | `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | todo |  |
 | `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | todo |  |
-| `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | todo |  |
+| `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | partial | URL building is unit tested; not run with a real proxy |
 | `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | todo |  |
 | `process-monitor` | b | `false` | application.d:504 | 6 | todo |  |
 | `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | todo |  |
@@ -191,47 +191,47 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 |---|---|---|---|---|---|---|
 | `visible-name` | s | `'Unnamed'` | shortcuts.d:61 | 3 | todo |  |
 | `shortcut` | s | `'disabled'` | application.d:537 | 3 | todo |  |
-| `default-size-columns` | i | `80` | terminal/terminal.d:3826 | 1 | todo |  |
-| `default-size-rows` | i | `24` | terminal/terminal.d:3827 | 1 | todo |  |
-| `cell-height-scale` | d | `1.0` | terminal/terminal.d:2447 | 1 | todo |  |
-| `cell-width-scale` | d | `1.0` | terminal/terminal.d:2452 | 1 | todo |  |
-| `cursor-blink-mode` | enum Tilix.Cursor.BlinkMode | `'system'` | terminal/terminal.d:2352 | 1 | todo |  |
-| `cursor-shape` | enum Tilix.Cursor.Shape | `'block'` | terminal/terminal.d:2245 | 1 | todo |  |
-| `text-blink-mode` | enum Tilix.Text.BlinkMode | `'always'` | terminal/terminal.d:2437 | 1 | todo |  |
-| `terminal-bell` | enum Tilix.Bell.Mode | `'sound'` | terminal/terminal.d:1200 | 5 | todo |  |
-| `allow-bold` | b | `true` | terminal/terminal.d:2239 | 1 | todo |  |
-| `bold-is-bright` | b | `true` | terminal/terminal.d:2442 | 1 | todo |  |
-| `rewrap-on-resize` | b | `true` | terminal/terminal.d:2242 | 1 | todo |  |
-| `use-system-font` | b | `true` | terminal/terminal.d:2358 | 1 | todo |  |
-| `font` | s | `'Monospace12'` | terminal/terminal.d:2358 | 1 | todo |  |
+| `default-size-columns` | i | `80` | terminal/terminal.d:3826 | 1 | done |  |
+| `default-size-rows` | i | `24` | terminal/terminal.d:3827 | 1 | done |  |
+| `cell-height-scale` | d | `1.0` | terminal/terminal.d:2447 | 1 | done |  |
+| `cell-width-scale` | d | `1.0` | terminal/terminal.d:2452 | 1 | done |  |
+| `cursor-blink-mode` | enum Tilix.Cursor.BlinkMode | `'system'` | terminal/terminal.d:2352 | 1 | done |  |
+| `cursor-shape` | enum Tilix.Cursor.Shape | `'block'` | terminal/terminal.d:2245 | 1 | done |  |
+| `text-blink-mode` | enum Tilix.Text.BlinkMode | `'always'` | terminal/terminal.d:2437 | 1 | done |  |
+| `terminal-bell` | enum Tilix.Bell.Mode | `'sound'` | terminal/terminal.d:1200 | 5 | partial | Sound works through VTE and was not heard in a test; bell icon follows in M5 |
+| `allow-bold` | b | `true` | terminal/terminal.d:2239 | 1 | done |  |
+| `bold-is-bright` | b | `true` | terminal/terminal.d:2442 | 1 | done |  |
+| `rewrap-on-resize` | b | `true` | terminal/terminal.d:2242 | 1 | done |  |
+| `use-system-font` | b | `true` | terminal/terminal.d:2358 | 1 | done |  |
+| `font` | s | `'Monospace12'` | terminal/terminal.d:2358 | 1 | done |  |
 | `draw-margin` | i | `80` | terminal/terminal.d:2457 | 6 | todo |  |
-| `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | todo |  |
+| `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | partial | Applied live; needs a check on a real desktop |
 | `dim-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | todo |  |
-| `foreground-color` | s | `'#00FF00'` | terminal/terminal.d:2248 | 1 | todo |  |
-| `background-color` | s | `'#000000'` | terminal/terminal.d:2248 | 1 | todo |  |
-| `cursor-colors-set` | b | `false` | terminal/terminal.d:2306 | 1 | todo |  |
-| `cursor-background-color` | s | `'#000000'` | terminal/terminal.d:2306 | 1 | todo |  |
-| `cursor-foreground-color` | s | `'#ffffff'` | terminal/terminal.d:2306 | 1 | todo |  |
-| `highlight-colors-set` | b | `false` | terminal/terminal.d:2295 | 1 | todo |  |
-| `highlight-background-color` | s | `'#000000'` | terminal/terminal.d:2295 | 1 | todo |  |
-| `highlight-foreground-color` | s | `'#ffffff'` | terminal/terminal.d:2295 | 1 | todo |  |
-| `palette` | as | `["#2E2E34343636","#CCCC0...` | terminal/terminal.d:2248 | 1 | todo |  |
-| `use-theme-colors` | b | `true` | terminal/terminal.d:2248 | 1 | todo |  |
-| `show-scrollbar` | b | `true` | terminal/terminal.d:2317 | 1 | todo |  |
-| `scrollback-lines` | i | `8192` | terminal/terminal.d:2336 | 1 | todo |  |
-| `scrollback-unlimited` | b | `false` | terminal/terminal.d:2336 | 1 | todo |  |
-| `scroll-on-keystroke` | b | `true` | terminal/terminal.d:1451 | 1 | todo |  |
-| `scroll-on-output` | b | `false` | terminal/terminal.d:2329 | 1 | todo |  |
-| `backspace-binding` | enum Tilix.EraseBinding | `'ascii-delete'` | terminal/terminal.d:2340 | 1 | todo |  |
-| `delete-binding` | enum Tilix.EraseBinding | `'delete-sequence'` | terminal/terminal.d:2343 | 1 | todo |  |
-| `cjk-utf8-ambiguous-width` | enum Tilix.CJKWidth | `'narrow'` | terminal/terminal.d:2349 | 1 | todo |  |
-| `terminal-title` | s | `'${id}:${title}'` | terminal/terminal.d:621 | 3 | todo |  |
-| `select-by-word-chars` | s | `'-,./?%&#:_'` | terminal/terminal.d:2433 | 1 | todo |  |
-| `exit-action` | enum Tilix.ExitAction | `'close'` | terminal/terminal.d:1780 | 1 | todo |  |
-| `login-shell` | b | `false` | terminal/terminal.d:2729 | 1 | todo |  |
-| `use-custom-command` | b | `false` | terminal/terminal.d:2724 | 1 | todo |  |
-| `custom-command` | s | `''` | terminal/terminal.d:2725 | 1 | todo |  |
-| `encoding` | s | `'UTF-8'` | terminal/terminal.d:756 | 1 | todo |  |
+| `foreground-color` | s | `'#00FF00'` | terminal/terminal.d:2248 | 1 | done |  |
+| `background-color` | s | `'#000000'` | terminal/terminal.d:2248 | 1 | done |  |
+| `cursor-colors-set` | b | `false` | terminal/terminal.d:2306 | 1 | done |  |
+| `cursor-background-color` | s | `'#000000'` | terminal/terminal.d:2306 | 1 | done |  |
+| `cursor-foreground-color` | s | `'#ffffff'` | terminal/terminal.d:2306 | 1 | done |  |
+| `highlight-colors-set` | b | `false` | terminal/terminal.d:2295 | 1 | done |  |
+| `highlight-background-color` | s | `'#000000'` | terminal/terminal.d:2295 | 1 | done |  |
+| `highlight-foreground-color` | s | `'#ffffff'` | terminal/terminal.d:2295 | 1 | done |  |
+| `palette` | as | `["#2E2E34343636","#CCCC0...` | terminal/terminal.d:2248 | 1 | done |  |
+| `use-theme-colors` | b | `true` | terminal/terminal.d:2248 | 1 | done |  |
+| `show-scrollbar` | b | `true` | terminal/terminal.d:2317 | 1 | done |  |
+| `scrollback-lines` | i | `8192` | terminal/terminal.d:2336 | 1 | done |  |
+| `scrollback-unlimited` | b | `false` | terminal/terminal.d:2336 | 1 | done |  |
+| `scroll-on-keystroke` | b | `true` | terminal/terminal.d:1451 | 1 | done |  |
+| `scroll-on-output` | b | `false` | terminal/terminal.d:2329 | 1 | done |  |
+| `backspace-binding` | enum Tilix.EraseBinding | `'ascii-delete'` | terminal/terminal.d:2340 | 1 | done |  |
+| `delete-binding` | enum Tilix.EraseBinding | `'delete-sequence'` | terminal/terminal.d:2343 | 1 | done |  |
+| `cjk-utf8-ambiguous-width` | enum Tilix.CJKWidth | `'narrow'` | terminal/terminal.d:2349 | 1 | done |  |
+| `terminal-title` | s | `'${id}:${title}'` | terminal/terminal.d:621 | 3 | done |  |
+| `select-by-word-chars` | s | `'-,./?%&#:_'` | terminal/terminal.d:2433 | 1 | done |  |
+| `exit-action` | enum Tilix.ExitAction | `'close'` | terminal/terminal.d:1780 | 1 | done |  |
+| `login-shell` | b | `false` | terminal/terminal.d:2729 | 1 | done |  |
+| `use-custom-command` | b | `false` | terminal/terminal.d:2724 | 1 | done |  |
+| `custom-command` | s | `''` | terminal/terminal.d:2725 | 1 | done |  |
+| `encoding` | s | `'UTF-8'` | terminal/terminal.d:756 | 1 | done |  |
 | `automatic-switch` | as | `[]` | prefeditor/profileeditor.d:1400 | 6 | todo |  |
 | `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | todo |  |
 | `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
@@ -243,27 +243,27 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `badge-font` | s | `'Monospace12'` | terminal/terminal.d:2463 | 6 | todo |  |
 | `notify-silence-enabled` | b | `false` | terminal/terminal.d:3781 | 6 | todo |  |
 | `notify-silence-threshold` | i | `0` | terminal/terminal.d:2430 | 6 | todo |  |
-| `bold-color` | s | `'#ffffff'` | terminal/terminal.d:2287 | 1 | todo |  |
-| `bold-color-set` | b | `false` | terminal/terminal.d:2199 | 1 | todo |  |
+| `bold-color` | s | `'#ffffff'` | terminal/terminal.d:2287 | 1 | done |  |
+| `bold-color-set` | b | `false` | terminal/terminal.d:2199 | 1 | done |  |
 
 ## Profile list settings (2)
 
 | Key | Type | Default | D source | M | Status | Notes |
 |---|---|---|---|---|---|---|
-| `list` | as | `[]` | preferences.d:162 | 1 | todo |  |
-| `default` | s | `''` | preferences.d:161 | 1 | todo |  |
+| `list` | as | `[]` | preferences.d:162 | 3 | todo |  |
+| `default` | s | `''` | preferences.d:161 | 1 | done |  |
 
 ## Command line
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| `-w, --working-directory` | cmdparams.d:114 | 1 | todo |  |
+| `-w, --working-directory` | cmdparams.d:114 | 1 | done |  |
 | `-p, --profile` | cmdparams.d:180 | 3 | todo |  |
 | `-t, --title` | cmdparams.d:180 | 3 | todo |  |
 | `-s, --session` | appwindow.d:1816 | 2 | todo |  |
 | `-a, --action` | application.d:621 | 8 | todo |  |
-| `-e, --command` | source/app.d:66 | 1 | todo |  |
-| `-x` | source/app.d:66 | 1 | todo | Alias of -e, not in help |
+| `-e, --command` | source/app.d:66 | 1 | done |  |
+| `-x` | source/app.d:66 | 1 | done | Alias of -e, not in help |
 | `--maximize` | appwindow.d:1216 | 3 | todo |  |
 | `--minimize` | appwindow.d:1216 | 3 | todo | A request the compositor may ignore |
 | `--full-screen` | appwindow.d:1216 | 3 | todo |  |
@@ -275,7 +275,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | todo |  |
 | `--geometry position` | appwindow.d:1257 | 7 | todo | X11 only: GTK 4 and Wayland cannot place windows |
 | `-q, --quake` | application.d:397 | 7 | todo | Wayland: undecorated window placed by the compositor |
-| `-v, --version` | source/app.d:174 | 1 | todo |  |
+| `-v, --version` | source/app.d:174 | 1 | done |  |
 | `--terminalUUID (hidden)` | source/app.d:128 | 8 | todo | Filled from TILIX_ID |
 | Rejected: --session with profile/directory/command | cmdparams.d:187 | 2 | todo | exit 1 |
 | Rejected: --action with nothing running | cmdparams.d:194 | 8 | todo | exit 2 |
@@ -288,7 +288,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Single instance, second launch follows new-instance-mode | application.d:409 | 3 | todo |  |
 | D-Bus activation and service file | data/dbus/ | 8 | todo |  |
 | Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | todo |  |
-| About dialog | application.d:167 | 1 | todo |  |
+| About dialog | application.d:167 | 1 | done |  |
 | Shortcuts window (86 entries) | application.d:167 | 4 | todo |  |
 | VTE configuration warning | application.d:880 | 5 | todo |  |
 | Theme variant, follows system dark mode live | application.d:485 | 3 | todo |  |
@@ -339,13 +339,13 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Shell lookup, login shell, custom command | terminal/terminal.d:2667 | 1 | todo |  |
-| Exit action: close, restart, hold with Relaunch bar | terminal/terminal.d:1780 | 1 | todo |  |
-| Spawn error bar | terminal/terminal.d:2636 | 1 | todo |  |
+| Shell lookup, login shell, custom command | terminal/terminal.d:2667 | 1 | done |  |
+| Exit action: close, restart, hold with Relaunch bar | terminal/terminal.d:1780 | 1 | done |  |
+| Spawn error bar | terminal/terminal.d:2636 | 1 | done |  |
 | Title bar: menu, close, maximize, sync, read-only, new-output, bell icons | terminal/terminal.d:348 | 2 | todo |  |
 | Title menu | terminal/terminal.d:826 | 5 | todo |  |
 | Context menu | terminal/terminal.d:1805 | 5 | todo |  |
-| Zoom in 0.1 steps | terminal/terminal.d:3730 | 1 | todo |  |
+| Zoom in 0.1 steps | terminal/terminal.d:3730 | 1 | done |  |
 | Ctrl+scroll zoom | terminal/terminal.d:1753 | 5 | todo |  |
 | Middle-click paste, copy on select | terminal/terminal.d:1066 | 5 | todo |  |
 | Unsafe paste warning | terminal/terminal.d:1433 | 5 | todo |  |
@@ -372,14 +372,14 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| `${title}` | constants.d:122 | 1 | todo |  |
-| `${iconTitle}` | constants.d:123 | 1 | todo | Deprecated in VTE, still present in 0.76 |
-| `${id}` | constants.d:124 | 1 | todo |  |
-| `${directory}` | constants.d:125 | 1 | todo |  |
-| `${columns}` | constants.d:126 | 1 | todo |  |
-| `${rows}` | constants.d:127 | 1 | todo |  |
-| `${hostname}` | constants.d:128 | 1 | todo |  |
-| `${username}` | constants.d:129 | 1 | todo |  |
+| `${title}` | constants.d:122 | 1 | done |  |
+| `${iconTitle}` | constants.d:123 | 1 | done | Deprecated in VTE, still present in 0.76 |
+| `${id}` | constants.d:124 | 1 | partial | Always 1 until sessions hold several terminals (M2) |
+| `${directory}` | constants.d:125 | 1 | done |  |
+| `${columns}` | constants.d:126 | 1 | done |  |
+| `${rows}` | constants.d:127 | 1 | done |  |
+| `${hostname}` | constants.d:128 | 1 | done |  |
+| `${username}` | constants.d:129 | 1 | partial | Always empty until triggers (M6) can report a user |
 | `${process}` | constants.d:130 | 6 | todo |  |
 | `${status.readonly}` | constants.d:131 | 5 | todo |  |
 | `${status.silence}` | constants.d:132 | 5 | todo |  |
@@ -426,9 +426,9 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Color scheme JSON | colorschemes.d:172 | 3 | todo |  |
 | bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
 | Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | todo |  |
-| `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | todo |  |
+| `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
 | `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | todo |  |
-| Proxy variables | terminal/terminal.d:3097 | 1 | todo |  |
+| Proxy variables | terminal/terminal.d:3097 | 1 | done |  |
 | OSC 7 script `tilix_int.sh` | data/scripts/tilix_int.sh | 8 | todo |  |
 
 ## Tilix bugs
@@ -449,7 +449,7 @@ Fixed by default; file formats stay compatible.
 | Deferred bell reappears on each session switch | terminal/terminal.d:3935 | 5 | fix | todo |
 | Loaded read-only terminal shows no lock | terminal/terminal.d:4095 | 5 | fix | todo |
 | Save dialog default name logic reversed | terminal/terminal.d:3680 | 5 | fix | todo |
-| Proxy URL with credentials starts with a stray @ | terminal/terminal.d:3112 | 1 | fix | todo |
+| Proxy URL with credentials starts with a stray @ | terminal/terminal.d:3112 | 1 | fix | done |
 | Advanced paste label says spaces to tabs | terminal/advpaste.d:104 | 5 | fix | todo |
 | Search focus-out wired to focus-in | terminal/search.d:273 | 5 | fix | todo |
 | Search arrow tooltips swapped | terminal/search.d:140 | 5 | fix | todo |
@@ -475,4 +475,14 @@ Fixed by default; file formats stay compatible.
 
 ## Manual checks
 
-Added as each milestone lands.
+Added as each milestone lands. These need a person and a real desktop.
+
+### Milestone 1
+
+- [ ] Transparency: with a profile at 15%, the desktop shows through the terminal but not the header bar.
+- [ ] Theme: with theme colors on, switching between light and dark recolors open terminals.
+- [ ] Mouse: select and drag, middle-click paste, wheel scrolling, scrollbar dragging.
+- [ ] Bell: `printf '\a'` is heard.
+- [ ] Input: dead keys, compose and any input method you use.
+- [ ] Menu: open it with the mouse; the keyboard stays in the terminal afterwards.
+- [ ] Mouse pointer hides while typing with `auto-hide-mouse` on.

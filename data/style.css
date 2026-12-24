@@ -1,0 +1,21 @@
+/* The window itself is transparent so that terminals can be. Everything that is
+   not a terminal paints its own background. */
+window.tilix-window {
+    background: none;
+}
+
+.tilix-terminal-title,
+.tilix-infobar {
+    background-color: @theme_bg_color;
+    padding: 2px 6px;
+}
+
+.tilix-infobar {
+    border-bottom: 1px solid @borders;
+    padding: 6px;
+}
+
+/* VTE draws its translucent background on top of this one. */
+.tilix-window vte-terminal {
+    background: none;
+}

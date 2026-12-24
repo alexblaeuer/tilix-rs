@@ -1,0 +1,405 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+//! One terminal with its title bar.
+
+mod appearance;
+mod spawn;
+mod title;
+
+use std::cell::{Cell, OnceCell, RefCell};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use gio::prelude::*;
+use glib::subclass::Signal;
+use gtk::prelude::*;
+use gtk::subclass::prelude::*;
+use vte4::prelude::*;
+
+use crate::settings;
+
+const MAX_ZOOM: f64 = 5.0;
+const MIN_ZOOM: f64 = 0.1;
+const ZOOM_STEP: f64 = 0.1;
+
+mod imp {
+    use super::*;
+
+    #[derive(Default)]
+    pub struct TerminalPane {
+        pub vte: vte4::Terminal,
+        pub scrolled: gtk::ScrolledWindow,
+        pub overlay: gtk::Overlay,
+        pub title_label: gtk::Label,
+        pub title_bar: gtk::Box,
+        pub actions: gio::SimpleActionGroup,
+        pub uuid: OnceCell<String>,
+        pub profile: OnceCell<gio::Settings>,
+        pub global: OnceCell<gio::Settings>,
+        pub desktop: OnceCell<Option<gio::Settings>>,
+        /// Command that replaces the profile's, kept for relaunching.
+        pub command: RefCell<Option<String>>,
+        pub initial_directory: RefCell<PathBuf>,
+        pub info_bar: RefCell<Option<gtk::Box>>,
+        pub closed: Cell<bool>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for TerminalPane {
+        const NAME: &'static str = "TilixTerminalPane";
+        type Type = super::TerminalPane;
+        type ParentType = gtk::Box;
+    }
+
+    impl ObjectImpl for TerminalPane {
+        fn signals() -> &'static [Signal] {
+            static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
+            SIGNALS.get_or_init(|| {
+                vec![
+                    // The pane is finished and wants to be removed.
+                    Signal::builder("close-request").build(),
+                    Signal::builder("title-changed").build(),
+                ]
+            })
+        }
+    }
+
+    impl WidgetImpl for TerminalPane {
+        fn grab_focus(&self) -> bool {
+            self.vte.grab_focus()
+        }
+    }
+
+    impl BoxImpl for TerminalPane {}
+}
+
+glib::wrapper! {
+    pub struct TerminalPane(ObjectSubclass<imp::TerminalPane>)
+        @extends gtk::Box, gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget, gtk::Orientable;
+}
+
+impl TerminalPane {
+    /// Creates the pane and starts its child process.
+    pub fn new(profile_uuid: &str, directory: Option<&Path>, command: Option<&str>) -> Self {
+        let pane: Self = glib::Object::builder()
+            .property("orientation", gtk::Orientation::Vertical)
+            .build();
+        let imp = pane.imp();
+        let _ = imp.uuid.set(glib::uuid_string_random().into());
+        let _ = imp.profile.set(settings::profile(profile_uuid));
+        let _ = imp.global.set(settings::global());
+        let _ = imp
+            .desktop
+            .set(settings::foreign("org.gnome.desktop.interface"));
+        imp.command.replace(command.map(str::to_owned));
+        imp.initial_directory.replace(
+            directory
+                .map(Path::to_owned)
+                .or_else(|| std::env::current_dir().ok())
+                .unwrap_or_else(glib::home_dir),
+        );
+
+        pane.build_ui();
+        pane.add_actions();
+        pane.watch_settings();
+        pane.apply_all_settings();
+        pane.set_initial_size();
+        pane.watch_terminal();
+        pane.spawn();
+        pane
+    }
+
+    fn vte(&self) -> &vte4::Terminal {
+        &self.imp().vte
+    }
+
+    fn profile(&self) -> &gio::Settings {
+        self.imp().profile.get().expect("set in new()")
+    }
+
+    fn global(&self) -> &gio::Settings {
+        self.imp().global.get().expect("set in new()")
+    }
+
+    /// The `terminal.*` actions. The window exposes those of the focused pane.
+    pub fn actions(&self) -> &gio::SimpleActionGroup {
+        &self.imp().actions
+    }
+
+    fn build_ui(&self) {
+        let imp = self.imp();
+        imp.title_label
+            .set_ellipsize(gtk::pango::EllipsizeMode::Start);
+        imp.title_label.set_hexpand(true);
+        imp.title_bar.add_css_class("tilix-terminal-title");
+        imp.title_bar.append(&imp.title_label);
+
+        imp.vte.set_hexpand(true);
+        imp.vte.set_vexpand(true);
+        // OSC 8 links are safe to allow: nothing opens them without a click.
+        imp.vte.set_allow_hyperlink(true);
+        // Without this the scrolled window ignores the size in rows and columns.
+        imp.scrolled.set_propagate_natural_width(true);
+        imp.scrolled.set_propagate_natural_height(true);
+        imp.scrolled.set_child(Some(&imp.vte));
+        imp.overlay.set_child(Some(&imp.scrolled));
+
+        self.append(&imp.title_bar);
+        self.append(&imp.overlay);
+    }
+
+    fn set_initial_size(&self) {
+        let profile = self.profile();
+        self.vte().set_size(
+            profile.int("default-size-columns").into(),
+            profile.int("default-size-rows").into(),
+        );
+    }
+
+    fn add_action(&self, name: &str, run: impl Fn(&Self) + 'static) {
+        let action = gio::SimpleAction::new(name, None);
+        action.connect_activate(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_, _| run(&pane)
+        ));
+        self.actions().add_action(&action);
+    }
+
+    fn add_actions(&self) {
+        self.add_action("copy", |p| p.copy(vte4::Format::Text));
+        self.add_action("copy-as-html", |p| p.copy(vte4::Format::Html));
+        self.add_action("paste", |p| p.vte().paste_clipboard());
+        self.add_action("paste-primary", |p| p.vte().paste_primary());
+        self.add_action("select-all", |p| p.vte().select_all());
+        self.add_action("unselect-all", |p| p.vte().unselect_all());
+        self.add_action("reset", |p| p.vte().reset(false, false));
+        self.add_action("reset-and-clear", |p| p.vte().reset(true, true));
+        self.add_action("zoom-in", |p| p.zoom(ZOOM_STEP));
+        self.add_action("zoom-out", |p| p.zoom(-ZOOM_STEP));
+        self.add_action("zoom-normal", |p| p.vte().set_font_scale(1.0));
+        self.add_action("scroll-up", |p| p.scroll(|_| -1.0));
+        self.add_action("scroll-down", |p| p.scroll(|_| 1.0));
+        self.add_action("page-up", |p| p.scroll(|page| -page));
+        self.add_action("page-down", |p| p.scroll(|page| page));
+    }
+
+    /// Copying an empty selection would clear what the clipboard holds.
+    fn copy(&self, format: vte4::Format) {
+        if self.vte().has_selection() {
+            self.vte().copy_clipboard_format(format);
+        }
+    }
+
+    fn zoom(&self, step: f64) {
+        let scale = self.vte().font_scale() + step;
+        self.vte().set_font_scale(scale.clamp(MIN_ZOOM, MAX_ZOOM));
+    }
+
+    /// Scrolls by a number of rows, given the size of a page.
+    fn scroll(&self, rows: impl Fn(f64) -> f64) {
+        let adjustment = self.imp().scrolled.vadjustment();
+        adjustment.set_value(adjustment.value() + rows(adjustment.page_size()));
+    }
+
+    fn watch_terminal(&self) {
+        let vte = self.vte();
+        vte.connect_child_exited(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_, status| pane.child_exited(status)
+        ));
+        vte.connect_window_title_changed(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| pane.update_title()
+        ));
+        vte.connect_current_directory_uri_changed(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| pane.update_title()
+        ));
+        // Follows the size in ${columns} and ${rows}: the page size is in rows,
+        // and a change in width always reconfigures the adjustment.
+        self.imp()
+            .scrolled
+            .vadjustment()
+            .connect_changed(glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |_| pane.update_title()
+            ));
+    }
+
+    fn spawn(&self) {
+        let imp = self.imp();
+        let uuid = imp.uuid.get().expect("set in new()");
+        let mut directory = imp.initial_directory.borrow().clone();
+        if !directory.is_dir() {
+            directory = glib::home_dir();
+        }
+        let launch = match spawn::launch(self.profile(), imp.command.borrow().as_deref()) {
+            Ok(launch) => launch,
+            Err(error) => return self.spawn_failed(&error),
+        };
+        let argv: Vec<&str> = launch.argv.iter().map(String::as_str).collect();
+        let environment = spawn::environment(uuid, &directory);
+        let environment: Vec<&str> = environment.iter().map(String::as_str).collect();
+        self.vte().spawn_async(
+            vte4::PtyFlags::DEFAULT,
+            directory.to_str(),
+            &argv,
+            &environment,
+            launch.flags,
+            || {},
+            -1,
+            None::<&gio::Cancellable>,
+            glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |result| {
+                    if let Err(error) = result {
+                        pane.spawn_failed(&error);
+                    }
+                }
+            ),
+        );
+    }
+
+    fn spawn_failed(&self, error: &glib::Error) {
+        glib::g_warning!("tilix-rs", "Could not start the child process: {error}");
+        self.show_info_bar(&format!("Unexpected error occurred: {}", error.message()));
+    }
+
+    fn child_exited(&self, status: i32) {
+        match self.profile().string("exit-action").as_str() {
+            "restart" => self.spawn(),
+            "hold" => self.show_info_bar(&spawn::exit_message(status)),
+            _ => self.request_close(),
+        }
+    }
+
+    fn request_close(&self) {
+        if !self.imp().closed.replace(true) {
+            self.emit_by_name::<()>("close-request", &[]);
+        }
+    }
+
+    /// Shows a message over the terminal with a button to start it again.
+    fn show_info_bar(&self, message: &str) {
+        self.remove_info_bar();
+        let label = gtk::Label::builder()
+            .label(message)
+            .wrap(true)
+            .xalign(0.0)
+            .hexpand(true)
+            .build();
+        let button = gtk::Button::with_label("Relaunch");
+        let bar = gtk::Box::builder()
+            .spacing(12)
+            .valign(gtk::Align::Start)
+            .css_classes(["tilix-infobar"])
+            .build();
+        bar.append(&label);
+        bar.append(&button);
+        button.connect_clicked(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| {
+                pane.remove_info_bar();
+                pane.spawn();
+                pane.vte().grab_focus();
+            }
+        ));
+        self.imp().overlay.add_overlay(&bar);
+        self.imp().info_bar.replace(Some(bar));
+        button.grab_focus();
+    }
+
+    fn remove_info_bar(&self) {
+        if let Some(bar) = self.imp().info_bar.take() {
+            self.imp().overlay.remove_overlay(&bar);
+        }
+    }
+
+    /// Directory and host the shell last reported through OSC 7.
+    fn reported_location(&self) -> Option<(PathBuf, Option<String>)> {
+        let uri = self.vte().current_directory_uri()?;
+        let (path, host) = glib::filename_from_uri(&uri).ok()?;
+        Some((path, host.map(Into::into)))
+    }
+
+    /// The shell's directory if it is on this machine, else where it started.
+    pub fn local_directory(&self) -> PathBuf {
+        match self.reported_location() {
+            Some((path, host)) if is_local_host(host.as_deref()) => path,
+            _ => self.imp().initial_directory.borrow().clone(),
+        }
+    }
+
+    fn title_values(&self) -> title::Values {
+        let vte = self.vte();
+        let (directory, hostname) = self.reported_location().unwrap_or_default();
+        title::Values {
+            title: vte
+                .window_title()
+                .filter(|t| !t.is_empty())
+                .map_or_else(|| "Terminal".to_owned(), Into::into),
+            icon_title: vte
+                .property::<Option<String>>("icon-title")
+                .unwrap_or_default(),
+            // Numbering starts to matter once a session holds several terminals.
+            id: 1,
+            directory: directory.display().to_string(),
+            hostname: hostname.unwrap_or_default(),
+            // Only triggers can tell which user is logged in.
+            username: String::new(),
+            columns: vte.column_count(),
+            rows: vte.row_count(),
+        }
+    }
+
+    /// The title as shown, without markup.
+    pub fn title(&self) -> glib::GString {
+        self.imp().title_label.text()
+    }
+
+    fn update_title(&self) {
+        let template = self.profile().string("terminal-title");
+        let values = self.title_values();
+        let label = &self.imp().title_label;
+        let markup = values.expand_markup(&template);
+        if gtk::pango::parse_markup(&markup, '\0').is_ok() {
+            label.set_markup(&markup);
+        } else {
+            label.set_text(&values.expand(&template));
+        }
+        self.emit_by_name::<()>("title-changed", &[]);
+    }
+
+    pub fn connect_close_request(&self, f: impl Fn(&Self) + 'static) {
+        self.connect_closure(
+            "close-request",
+            false,
+            glib::closure_local!(move |pane: &Self| f(pane)),
+        );
+    }
+
+    pub fn connect_title_changed(&self, f: impl Fn(&Self) + 'static) {
+        self.connect_closure(
+            "title-changed",
+            false,
+            glib::closure_local!(move |pane: &Self| f(pane)),
+        );
+    }
+}
+
+fn is_local_host(host: Option<&str>) -> bool {
+    match host {
+        None | Some("" | "localhost") => true,
+        Some(host) => host == glib::host_name(),
+    }
+}
