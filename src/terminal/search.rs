@@ -34,7 +34,8 @@ impl TerminalPane {
         self.add_search_options();
 
         search.entry.set_max_width_chars(30);
-        search.entry.set_width_chars(20);
+        // A terminal cannot be narrower than its search bar.
+        search.entry.set_width_chars(1);
         search.entry.connect_search_changed(glib::clone!(
             #[weak(rename_to = pane)]
             self,
@@ -106,6 +107,11 @@ impl TerminalPane {
         bar.set_center_widget(Some(&middle));
         bar.set_end_widget(Some(&close));
         search.revealer.set_child(Some(&bar));
+        // It needs its full width even while it is closed.
+        search.revealer.set_visible(false);
+        search.revealer.connect_child_revealed_notify(|revealer| {
+            revealer.set_visible(revealer.reveals_child() || revealer.is_child_revealed());
+        });
         self.append(&search.revealer);
     }
 
@@ -152,6 +158,9 @@ impl TerminalPane {
 
     pub(super) fn show_search(&self, show: bool) {
         let search = &self.imp().search;
+        if show {
+            search.revealer.set_visible(true);
+        }
         search.revealer.set_reveal_child(show);
         if show {
             search.entry.grab_focus();
