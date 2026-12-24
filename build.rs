@@ -1,4 +1,5 @@
-//! Compiles the GSettings schema so `cargo run` works without installing anything.
+//! Compiles the GSettings schema and the icons. The schema makes `cargo run` work
+//! without installing anything.
 
 use std::{env, process::Command};
 
@@ -10,4 +11,12 @@ fn main() {
         .status()
         .expect("glib-compile-schemas is required (Ubuntu: libglib2.0-dev-bin)");
     assert!(status.success(), "the GSettings schema does not compile");
+
+    let status = Command::new("glib-compile-resources")
+        .args(["--sourcedir", "data", "--target"])
+        .arg(format!("{out_dir}/tilix-rs.gresource"))
+        .arg("data/tilix-rs.gresource.xml")
+        .status()
+        .expect("glib-compile-resources is required (Ubuntu: libglib2.0-dev-bin)");
+    assert!(status.success(), "the resources do not compile");
 }

@@ -5,20 +5,20 @@
 //! One terminal with its title bar.
 
 mod appearance;
+pub mod dnd;
+mod process;
 mod spawn;
-mod title;
 
 use std::cell::{Cell, OnceCell, RefCell};
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::path::PathBuf;
 
 use gio::prelude::*;
-use glib::subclass::Signal;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
-use crate::settings;
+use crate::session::{Session, Side, TerminalRecord};
+use crate::{settings, title};
 
 const MAX_ZOOM: f64 = 5.0;
 const MIN_ZOOM: f64 = 0.1;
@@ -34,8 +34,23 @@ mod imp {
         pub overlay: gtk::Overlay,
         pub title_label: gtk::Label,
         pub title_bar: gtk::Box,
+        pub maximize_button: gtk::Button,
+        pub read_only_icon: gtk::Image,
+        pub new_output_icon: gtk::Image,
+        pub drop_hint: gtk::Box,
+        pub drop_side: Cell<Option<Side>>,
         pub actions: gio::SimpleActionGroup,
         pub uuid: OnceCell<String>,
+        pub profile_uuid: OnceCell<String>,
+        /// Position in the order of creation within the session, from 1.
+        pub number: Cell<usize>,
+        /// Whether the session has no other terminals.
+        pub single: Cell<bool>,
+        pub title_override: RefCell<Option<String>>,
+        pub child_pid: Cell<Option<i32>>,
+        pub title_update_pending: Cell<bool>,
+        /// Keys from a session file that this version does not use.
+        pub extra: RefCell<serde_json::Map<String, serde_json::Value>>,
         pub profile: OnceCell<gio::Settings>,
         pub global: OnceCell<gio::Settings>,
         pub desktop: OnceCell<Option<gio::Settings>>,
@@ -43,7 +58,6 @@ mod imp {
         pub command: RefCell<Option<String>>,
         pub initial_directory: RefCell<PathBuf>,
         pub info_bar: RefCell<Option<gtk::Box>>,
-        pub closed: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -53,18 +67,7 @@ mod imp {
         type ParentType = gtk::Box;
     }
 
-    impl ObjectImpl for TerminalPane {
-        fn signals() -> &'static [Signal] {
-            static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
-            SIGNALS.get_or_init(|| {
-                vec![
-                    // The pane is finished and wants to be removed.
-                    Signal::builder("close-request").build(),
-                    Signal::builder("title-changed").build(),
-                ]
-            })
-        }
-    }
+    impl ObjectImpl for TerminalPane {}
 
     impl WidgetImpl for TerminalPane {
         fn grab_focus(&self) -> bool {
@@ -82,34 +85,121 @@ glib::wrapper! {
 }
 
 impl TerminalPane {
-    /// Creates the pane and starts its child process.
-    pub fn new(profile_uuid: &str, directory: Option<&Path>, command: Option<&str>) -> Self {
+    /// Creates the pane and starts its child process. An empty directory means
+    /// the current one, a missing UUID a new one.
+    pub fn new(record: &TerminalRecord) -> Self {
         let pane: Self = glib::Object::builder()
             .property("orientation", gtk::Orientation::Vertical)
             .build();
         let imp = pane.imp();
-        let _ = imp.uuid.set(glib::uuid_string_random().into());
-        let _ = imp.profile.set(settings::profile(profile_uuid));
+        let uuid = record.uuid.clone();
+        let _ = imp
+            .uuid
+            .set(uuid.unwrap_or_else(|| glib::uuid_string_random().into()));
+        let _ = imp.profile_uuid.set(record.profile.clone());
+        let _ = imp.profile.set(settings::profile(&record.profile));
         let _ = imp.global.set(settings::global());
         let _ = imp
             .desktop
             .set(settings::foreign("org.gnome.desktop.interface"));
-        imp.command.replace(command.map(str::to_owned));
-        imp.initial_directory.replace(
-            directory
-                .map(Path::to_owned)
-                .or_else(|| std::env::current_dir().ok())
-                .unwrap_or_else(glib::home_dir),
-        );
+        imp.number.set(1);
+        imp.single.set(true);
+        imp.command.replace(record.command.clone());
+        imp.title_override.replace(record.title.clone());
+        imp.extra.replace(record.extra.clone());
+        imp.initial_directory
+            .replace(if record.directory.is_empty() {
+                std::env::current_dir().unwrap_or_else(|_| glib::home_dir())
+            } else {
+                PathBuf::from(&record.directory)
+            });
 
         pane.build_ui();
         pane.add_actions();
         pane.watch_settings();
         pane.apply_all_settings();
         pane.set_initial_size();
+        pane.set_read_only(record.read_only);
         pane.watch_terminal();
+        pane.set_up_drag_and_drop();
         pane.spawn();
         pane
+    }
+
+    /// The pane's state for a session file or for a new pane like this one.
+    pub fn record(&self) -> TerminalRecord {
+        let imp = self.imp();
+        TerminalRecord {
+            profile: self.profile_uuid().to_owned(),
+            directory: self.local_directory().to_string_lossy().into_owned(),
+            uuid: Some(self.uuid().to_owned()),
+            size: (self.width(), self.height()),
+            maximized: false,
+            title: imp.title_override.borrow().clone(),
+            command: imp.command.borrow().clone(),
+            read_only: !imp.vte.is_input_enabled(),
+            extra: imp.extra.borrow().clone(),
+        }
+    }
+
+    pub fn uuid(&self) -> &str {
+        self.imp().uuid.get().expect("set in new()")
+    }
+
+    pub fn profile_uuid(&self) -> &str {
+        self.imp().profile_uuid.get().expect("set in new()")
+    }
+
+    /// The session this pane is in. Panes are its direct children.
+    pub fn session(&self) -> Option<Session> {
+        self.parent().and_downcast()
+    }
+
+    pub fn number(&self) -> usize {
+        self.imp().number.get()
+    }
+
+    /// Called by the session when panes come or go.
+    pub fn set_position(&self, number: usize, single: bool) {
+        let imp = self.imp();
+        imp.number.set(number);
+        imp.single.set(single);
+        self.set_action_enabled("maximize", !single);
+        imp.maximize_button.set_visible(!single);
+        self.update_title_bar_visibility();
+        self.queue_title_update();
+    }
+
+    pub fn set_maximized(&self, maximized: bool) {
+        let button = &self.imp().maximize_button;
+        let (icon, tooltip) = if maximized {
+            ("window-restore-symbolic", "Restore")
+        } else {
+            ("window-maximize-symbolic", "Maximize")
+        };
+        button.set_icon_name(icon);
+        button.set_tooltip_text(Some(tooltip));
+    }
+
+    pub fn set_focused_style(&self, focused: bool) {
+        let bar = &self.imp().title_bar;
+        if focused {
+            bar.add_css_class("focused");
+        } else {
+            bar.remove_css_class("focused");
+        }
+    }
+
+    fn set_read_only(&self, read_only: bool) {
+        self.vte().set_input_enabled(!read_only);
+        self.imp().read_only_icon.set_visible(read_only);
+    }
+
+    fn set_action_enabled(&self, name: &str, enabled: bool) {
+        let action = self.actions().lookup_action(name);
+        if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+            action.set_enabled(enabled);
+        }
     }
 
     fn vte(&self) -> &vte4::Terminal {
@@ -136,6 +226,31 @@ impl TerminalPane {
         imp.title_label.set_hexpand(true);
         imp.title_bar.add_css_class("tilix-terminal-title");
         imp.title_bar.append(&imp.title_label);
+        for (image, icon, tooltip) in [
+            (&imp.new_output_icon, "insert-text-symbolic", "New output"),
+            (&imp.read_only_icon, "changes-prevent-symbolic", "Read-Only"),
+        ] {
+            image.set_icon_name(Some(icon));
+            image.set_tooltip_text(Some(tooltip));
+            image.set_visible(false);
+            imp.title_bar.append(image);
+        }
+        self.set_maximized(false);
+        let close_button = gtk::Button::builder()
+            .icon_name("window-close-symbolic")
+            .tooltip_text("Close")
+            .build();
+        for (button, action) in [
+            (&imp.maximize_button, "terminal.maximize"),
+            (&close_button, "terminal.close"),
+        ] {
+            button.set_action_name(Some(action));
+            button.set_has_frame(false);
+            button.set_focus_on_click(false);
+            imp.title_bar.append(button);
+        }
+        // The buttons act on this pane, focused or not.
+        self.insert_action_group("terminal", Some(self.actions()));
 
         imp.vte.set_hexpand(true);
         imp.vte.set_vexpand(true);
@@ -149,6 +264,31 @@ impl TerminalPane {
 
         self.append(&imp.title_bar);
         self.append(&imp.overlay);
+
+        let click = gtk::GestureClick::new();
+        click.connect_pressed(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_, presses, _, _| {
+                pane.vte().grab_focus();
+                if presses == 2 {
+                    pane.toggle_maximized();
+                }
+            }
+        ));
+        imp.title_bar.add_controller(click);
+
+        let focus = gtk::EventControllerFocus::new();
+        focus.connect_enter(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| {
+                if let Some(session) = pane.session() {
+                    session.pane_focused(&pane);
+                }
+            }
+        ));
+        imp.vte.add_controller(focus);
     }
 
     fn set_initial_size(&self) {
@@ -185,6 +325,27 @@ impl TerminalPane {
         self.add_action("scroll-down", |p| p.scroll(|_| 1.0));
         self.add_action("page-up", |p| p.scroll(|page| -page));
         self.add_action("page-down", |p| p.scroll(|page| page));
+        self.add_action("close", Self::close);
+        self.add_action("maximize", Self::toggle_maximized);
+    }
+
+    fn toggle_maximized(&self) {
+        if let Some(session) = self.session() {
+            session.toggle_maximized(self);
+        }
+    }
+
+    /// Closes the pane at the user's request, asking first if something runs.
+    fn close(&self) {
+        if let Some(session) = self.session() {
+            session.confirm_close_pane(self);
+        }
+    }
+
+    pub fn detach(&self) {
+        if let Some(session) = self.session() {
+            session.detach_pane(self);
+        }
     }
 
     /// Copying an empty selection would clear what the clipboard holds.
@@ -215,12 +376,12 @@ impl TerminalPane {
         vte.connect_window_title_changed(glib::clone!(
             #[weak(rename_to = pane)]
             self,
-            move |_| pane.update_title()
+            move |_| pane.queue_title_update()
         ));
         vte.connect_current_directory_uri_changed(glib::clone!(
             #[weak(rename_to = pane)]
             self,
-            move |_| pane.update_title()
+            move |_| pane.queue_title_update()
         ));
         // Follows the size in ${columns} and ${rows}: the page size is in rows,
         // and a change in width always reconfigures the adjustment.
@@ -230,13 +391,44 @@ impl TerminalPane {
             .connect_changed(glib::clone!(
                 #[weak(rename_to = pane)]
                 self,
-                move |_| pane.update_title()
+                move |_| pane.queue_title_update()
             ));
+        self.imp()
+            .scrolled
+            .vadjustment()
+            .connect_value_changed(glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |_| {
+                    if pane.is_at_bottom() {
+                        pane.imp().new_output_icon.set_visible(false);
+                    }
+                }
+            ));
+        vte.connect_contents_changed(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| pane.output_changed()
+        ));
+    }
+
+    /// Shows that there is something new below the visible part.
+    fn output_changed(&self) {
+        let below = !self.is_at_bottom();
+        self.imp().new_output_icon.set_visible(below);
+        if let Some(session) = self.session() {
+            session.output_changed();
+        }
+    }
+
+    fn is_at_bottom(&self) -> bool {
+        let adjustment = self.imp().scrolled.vadjustment();
+        adjustment.value() + adjustment.page_size() >= adjustment.upper() - 0.5
     }
 
     fn spawn(&self) {
         let imp = self.imp();
-        let uuid = imp.uuid.get().expect("set in new()");
+        let uuid = self.uuid();
         let mut directory = imp.initial_directory.borrow().clone();
         if !directory.is_dir() {
             directory = glib::home_dir();
@@ -260,10 +452,9 @@ impl TerminalPane {
             glib::clone!(
                 #[weak(rename_to = pane)]
                 self,
-                move |result| {
-                    if let Err(error) = result {
-                        pane.spawn_failed(&error);
-                    }
+                move |result| match result {
+                    Ok(pid) => pane.imp().child_pid.set(Some(pid.0)),
+                    Err(error) => pane.spawn_failed(&error),
                 }
             ),
         );
@@ -275,17 +466,21 @@ impl TerminalPane {
     }
 
     fn child_exited(&self, status: i32) {
+        self.imp().child_pid.set(None);
         match self.profile().string("exit-action").as_str() {
             "restart" => self.spawn(),
             "hold" => self.show_info_bar(&spawn::exit_message(status)),
-            _ => self.request_close(),
+            _ => {
+                if let Some(session) = self.session() {
+                    session.close_pane(self);
+                }
+            }
         }
     }
 
-    fn request_close(&self) {
-        if !self.imp().closed.replace(true) {
-            self.emit_by_name::<()>("close-request", &[]);
-        }
+    /// Name of the program running in the foreground, unless it is the shell.
+    pub fn running_process(&self) -> Option<String> {
+        process::foreground(&self.vte().pty()?, self.imp().child_pid.get()?)
     }
 
     /// Shows a message over the terminal with a button to start it again.
@@ -340,26 +535,28 @@ impl TerminalPane {
         }
     }
 
-    fn title_values(&self) -> title::Values {
+    /// Value of a title variable that is about this terminal.
+    pub fn variable(&self, name: &str) -> Option<String> {
         let vte = self.vte();
-        let (directory, hostname) = self.reported_location().unwrap_or_default();
-        title::Values {
-            title: vte
+        let location = || self.reported_location().unwrap_or_default();
+        Some(match name {
+            "title" => vte
                 .window_title()
                 .filter(|t| !t.is_empty())
                 .map_or_else(|| "Terminal".to_owned(), Into::into),
-            icon_title: vte
+            "iconTitle" => vte
                 .property::<Option<String>>("icon-title")
                 .unwrap_or_default(),
-            // Numbering starts to matter once a session holds several terminals.
-            id: 1,
-            directory: directory.display().to_string(),
-            hostname: hostname.unwrap_or_default(),
+            "id" => self.number().to_string(),
+            "directory" => location().0.display().to_string(),
+            "hostname" => location().1.unwrap_or_default(),
             // Only triggers can tell which user is logged in.
-            username: String::new(),
-            columns: vte.column_count(),
-            rows: vte.row_count(),
-        }
+            "username" => String::new(),
+            "columns" => vte.column_count().to_string(),
+            "rows" => vte.row_count().to_string(),
+            "status.readonly" => (!vte.is_input_enabled()).to_string(),
+            _ => return None,
+        })
     }
 
     /// The title as shown, without markup.
@@ -367,33 +564,35 @@ impl TerminalPane {
         self.imp().title_label.text()
     }
 
+    /// Updates the title once things have settled. Changes come in bursts, some
+    /// of them while GTK is laying out the window.
+    pub(crate) fn queue_title_update(&self) {
+        if self.imp().title_update_pending.replace(true) {
+            return;
+        }
+        glib::idle_add_local_once(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move || {
+                pane.imp().title_update_pending.set(false);
+                pane.update_title();
+            }
+        ));
+    }
+
     fn update_title(&self) {
-        let template = self.profile().string("terminal-title");
-        let values = self.title_values();
+        let custom = self.imp().title_override.borrow().clone();
+        let template = custom.unwrap_or_else(|| self.profile().string("terminal-title").into());
+        let markup = title::expand_markup(&template, |name| self.variable(name));
         let label = &self.imp().title_label;
-        let markup = values.expand_markup(&template);
         if gtk::pango::parse_markup(&markup, '\0').is_ok() {
             label.set_markup(&markup);
         } else {
-            label.set_text(&values.expand(&template));
+            label.set_text(&title::expand(&template, |name| self.variable(name)));
         }
-        self.emit_by_name::<()>("title-changed", &[]);
-    }
-
-    pub fn connect_close_request(&self, f: impl Fn(&Self) + 'static) {
-        self.connect_closure(
-            "close-request",
-            false,
-            glib::closure_local!(move |pane: &Self| f(pane)),
-        );
-    }
-
-    pub fn connect_title_changed(&self, f: impl Fn(&Self) + 'static) {
-        self.connect_closure(
-            "title-changed",
-            false,
-            glib::closure_local!(move |pane: &Self| f(pane)),
-        );
+        if let Some(session) = self.session() {
+            session.title_changed();
+        }
     }
 }
 

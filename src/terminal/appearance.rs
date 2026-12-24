@@ -116,12 +116,18 @@ impl TerminalPane {
                     .scrolled
                     .set_overlay_scrolling(global.boolean(key));
             }
-            "terminal-title-style" => {
-                let visible = global.string(key) != "none";
-                self.imp().title_bar.set_visible(visible);
+            "terminal-title-style" | "terminal-title-show-when-single" => {
+                self.update_title_bar_visibility();
             }
             _ => {}
         }
+    }
+
+    pub(super) fn update_title_bar_visibility(&self) {
+        let global = self.global();
+        let visible = global.string("terminal-title-style") != "none"
+            && (!self.imp().single.get() || global.boolean("terminal-title-show-when-single"));
+        self.imp().title_bar.set_visible(visible);
     }
 
     fn apply_profile_setting(&self, key: &str) {
@@ -198,7 +204,7 @@ impl TerminalPane {
                 vte.set_cjk_ambiguous_width(if profile.string(key) == "wide" { 2 } else { 1 });
             }
             "select-by-word-chars" => vte.set_word_char_exceptions(&profile.string(key)),
-            "terminal-title" => self.update_title(),
+            "terminal-title" => self.queue_title_update(),
             _ => {}
         }
     }

@@ -2,24 +2,49 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
  * distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-//! The application window. It holds one terminal until tiling arrives.
+//! The application window with its sessions.
 
-use std::cell::RefCell;
+pub mod dialogs;
+mod files;
+mod sidebar;
+mod tab_label;
+
+use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
 
+use gio::prelude::*;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
+use self::dialogs::ProcessTree;
+use self::sidebar::Sidebar;
+use self::tab_label::TabLabel;
 use crate::cli::Options;
-use crate::profile;
-use crate::terminal::TerminalPane;
+use crate::session::{Session, Side, TerminalRecord};
+use crate::terminal::{TerminalPane, dnd};
+use crate::{profile, settings, thumbnail, title};
+
+const APP_NAME: &str = "Tilix-rs";
+const THUMBNAIL_SCALE: f32 = 0.25;
+
+type SessionHandler = Box<dyn Fn(&Window, &Session)>;
 
 mod imp {
     use super::*;
 
     #[derive(Default)]
     pub struct Window {
-        pub pane: RefCell<Option<TerminalPane>>,
+        pub notebook: gtk::Notebook,
+        pub sidebar: OnceCell<Sidebar>,
+        pub session_button: gtk::ToggleButton,
+        pub session_label: gtk::Label,
+        pub session_actions: gio::SimpleActionGroup,
+        pub global: OnceCell<gio::Settings>,
+        pub update_pending: Cell<bool>,
+        /// Set once the user agreed to close, so that nothing asks again.
+        pub close_confirmed: Cell<bool>,
+        /// Folder of the last session file that was opened or saved.
+        pub last_folder: RefCell<Option<PathBuf>>,
     }
 
     #[glib::object_subclass]
@@ -31,7 +56,15 @@ mod imp {
 
     impl ObjectImpl for Window {}
     impl WidgetImpl for Window {}
-    impl WindowImpl for Window {}
+    impl WindowImpl for Window {
+        fn close_request(&self) -> glib::Propagation {
+            if self.close_confirmed.get() {
+                return self.parent_close_request();
+            }
+            self.obj().confirm_close();
+            glib::Propagation::Stop
+        }
+    }
     impl ApplicationWindowImpl for Window {}
 }
 
@@ -43,54 +76,692 @@ glib::wrapper! {
 }
 
 impl Window {
-    pub fn new(app: &gtk::Application, options: &Options) -> Self {
+    /// A window without sessions. The caller has to add one.
+    fn empty(app: &gtk::Application) -> Self {
         let window: Self = glib::Object::builder().property("application", app).build();
         window.add_css_class("tilix-window");
-        window.set_titlebar(Some(&header_bar()));
-
-        let pane = TerminalPane::new(
-            &profile::default_uuid(),
-            options.working_directory.as_deref(),
-            options.command.as_deref(),
-        );
-        // Shortcuts look for actions on the window, not on the focused widget.
-        window.insert_action_group("terminal", Some(pane.actions()));
-        pane.connect_close_request(glib::clone!(
-            #[weak]
-            window,
-            move |_| window.close()
-        ));
-        pane.connect_title_changed(glib::clone!(
-            #[weak]
-            window,
-            move |pane| window.set_title(Some(&pane.title()))
-        ));
-        window.set_title(Some(&pane.title()));
-        window.set_child(Some(&pane));
-        pane.grab_focus();
-        window.imp().pane.replace(Some(pane));
+        let _ = window.imp().global.set(settings::global());
+        window.build_ui();
+        window.add_actions();
+        window.watch_settings();
         window
+    }
+
+    pub fn new(app: &gtk::Application, options: &Options) -> Self {
+        let window = Self::empty(app);
+        for file in &options.sessions {
+            window.load_session(file);
+        }
+        if window.sessions().is_empty() {
+            let directory = options.working_directory.as_ref();
+            window.add_session(&Session::new(
+                None,
+                &TerminalRecord {
+                    profile: profile::default_uuid(),
+                    directory: directory.map_or_else(String::new, |d| d.to_string_lossy().into()),
+                    command: options.command.clone(),
+                    ..TerminalRecord::default()
+                },
+            ));
+        }
+        window
+    }
+
+    fn global(&self) -> &gio::Settings {
+        self.imp().global.get().expect("set in empty()")
+    }
+
+    fn sidebar(&self) -> &Sidebar {
+        self.imp().sidebar.get().expect("set in build_ui()")
+    }
+
+    // Construction
+
+    fn build_ui(&self) {
+        let imp = self.imp();
+        self.set_titlebar(Some(&self.header_bar()));
+
+        let notebook = &imp.notebook;
+        notebook.set_scrollable(true);
+        notebook.set_show_border(false);
+        notebook.connect_switch_page(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, page, _| {
+                // The old page is still visible here: the last chance for a picture.
+                if let Some(old) = window.current_session() {
+                    old.set_thumbnail(thumbnail::capture(&old, THUMBNAIL_SCALE));
+                }
+                if let Some(new) = page.downcast_ref::<Session>() {
+                    new.shown();
+                    window.session_shown(new);
+                }
+            }
+        ));
+        notebook.connect_page_added(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, _, _| window.update_tab_bar()
+        ));
+        notebook.connect_page_removed(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, _, _| {
+                window.update_tab_bar();
+                // Later, since the session may be on its way to another place.
+                glib::idle_add_local_once(move || window.close_if_empty());
+            }
+        ));
+        notebook.connect_page_reordered(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, _, _| window.queue_update()
+        ));
+
+        let sidebar = Sidebar::new(self);
+        let overlay = gtk::Overlay::new();
+        overlay.set_child(Some(notebook));
+        overlay.add_overlay(&sidebar);
+        self.set_child(Some(&overlay));
+        let _ = imp.sidebar.set(sidebar);
+
+        // Takes what is dropped beside the terminals. Without this it would count
+        // as dropped outside and be detached.
+        let target = dnd::drop_target();
+        target.connect_drop(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or]
+            false,
+            move |_, value, _, _| {
+                if let Ok(session) = value.get::<Session>() {
+                    window.attach_session(&session);
+                }
+                true
+            }
+        ));
+        self.add_controller(target);
+    }
+
+    fn header_bar(&self) -> gtk::HeaderBar {
+        let imp = self.imp();
+        let button = |icon: &str, tooltip: &str, action: &str| {
+            gtk::Button::builder()
+                .icon_name(icon)
+                .tooltip_text(tooltip)
+                .action_name(action)
+                // Keeps the keyboard in the terminal.
+                .focus_on_click(false)
+                .build()
+        };
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        content.append(&imp.session_label);
+        content.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
+        imp.session_button.set_child(Some(&content));
+        imp.session_button
+            .set_tooltip_text(Some("View session sidebar"));
+        imp.session_button.set_focus_on_click(false);
+        imp.session_button.set_action_name(Some("win.view-sidebar"));
+        let scroll = gtk::EventControllerScroll::new(
+            gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE,
+        );
+        scroll.connect_scroll(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, _, dy| {
+                window.show_relative(if dy < 0.0 { -1 } else { 1 });
+                glib::Propagation::Stop
+            }
+        ));
+        imp.session_button.add_controller(scroll);
+
+        let sessions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        sessions.add_css_class("linked");
+        sessions.append(&imp.session_button);
+        sessions.append(&button(
+            "list-add-symbolic",
+            "Create a new session",
+            "app.new-session",
+        ));
+
+        let menu = gio::Menu::new();
+        for section in [
+            &[("New Window", "app.new-window")][..],
+            &[
+                ("Open…", "session.open"),
+                ("Save", "session.save"),
+                ("Save As…", "session.save-as"),
+            ],
+            &[
+                ("Name…", "session.name"),
+                ("Detach Terminal", "session.detach-terminal"),
+            ],
+            &[("About Tilix-rs", "app.about")],
+        ] {
+            let items = gio::Menu::new();
+            for (label, action) in section {
+                items.append(Some(label), Some(action));
+            }
+            menu.append_section(None, &items);
+        }
+        let menu_button = gtk::MenuButton::builder()
+            .icon_name("open-menu-symbolic")
+            .tooltip_text("Menu")
+            .menu_model(&menu)
+            .focus_on_click(false)
+            .build();
+
+        let header = gtk::HeaderBar::new();
+        header.pack_start(&sessions);
+        header.pack_start(&button(
+            "tilix-add-horizontal-symbolic",
+            "Add terminal right",
+            "session.add-right",
+        ));
+        header.pack_start(&button(
+            "tilix-add-vertical-symbolic",
+            "Add terminal down",
+            "session.add-down",
+        ));
+        header.pack_end(&menu_button);
+        header
+    }
+
+    fn add_actions(&self) {
+        let window = |name: &str, run: Box<dyn Fn(&Window)>| {
+            self.add_action(&self.new_action(name, run));
+        };
+        window("view-session-switcher", Box::new(|w| w.open_sidebar()));
+        window("switch-to-next-session", Box::new(|w| w.show_relative(1)));
+        window(
+            "switch-to-previous-session",
+            Box::new(|w| w.show_relative(-1)),
+        );
+        window("reorder-next-session", Box::new(|w| w.reorder_current(1)));
+        window(
+            "reorder-previous-session",
+            Box::new(|w| w.reorder_current(-1)),
+        );
+        window(
+            "fullscreen",
+            Box::new(|w| w.set_fullscreened(!w.is_fullscreen())),
+        );
+        for digit in 0..10 {
+            window(
+                &format!("switch-to-session-{digit}"),
+                Box::new(move |w| {
+                    let index = number_from_digit(digit) - 1;
+                    if let Some(session) = w.sessions().get(index) {
+                        w.show_session(session);
+                    }
+                }),
+            );
+        }
+        // Has a state so that the header bar button shows whether it is open.
+        let view = gio::SimpleAction::new_stateful("view-sidebar", None, &false.to_variant());
+        view.connect_activate(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, _| {
+                if window.sidebar().is_open() {
+                    window.sidebar().close();
+                } else {
+                    window.open_sidebar();
+                }
+            }
+        ));
+        self.add_action(&view);
+
+        let actions = &self.imp().session_actions;
+        let session = |name: &str, run: SessionHandler| {
+            let run: Box<dyn Fn(&Window)> = Box::new(move |window| {
+                if let Some(session) = window.current_session() {
+                    run(window, &session);
+                }
+            });
+            actions.add_action(&self.new_action(name, run));
+        };
+        session("add-right", Box::new(|_, s| s.split(Side::Right)));
+        session("add-down", Box::new(|_, s| s.split(Side::Down)));
+        session("add-auto", Box::new(|_, s| s.split_auto()));
+        session("close", Box::new(|w, s| w.confirm_close_session(s)));
+        session("name", Box::new(|w, s| w.ask_session_name(s)));
+        session("open", Box::new(|w, _| w.ask_files_to_open()));
+        session("save", Box::new(|w, s| w.save_session(s)));
+        session("save-as", Box::new(|w, s| w.ask_file_to_save(s)));
+        session(
+            "switch-to-next-terminal",
+            Box::new(|_, s| s.focus_relative(1)),
+        );
+        session(
+            "switch-to-previous-terminal",
+            Box::new(|_, s| s.focus_relative(-1)),
+        );
+        session(
+            "detach-terminal",
+            Box::new(|_, s| {
+                if let Some(pane) = s.active_pane() {
+                    pane.detach();
+                }
+            }),
+        );
+        for digit in 0..10 {
+            session(
+                &format!("switch-to-terminal-{digit}"),
+                Box::new(move |_, s| s.focus_number(number_from_digit(digit))),
+            );
+        }
+        for name in ["up", "down", "left", "right"] {
+            let side = Side::from_name(name).expect("one of the four names");
+            session(
+                &format!("switch-to-terminal-{name}"),
+                Box::new(move |_, s| s.focus_direction(side)),
+            );
+            session(
+                &format!("resize-terminal-{name}"),
+                Box::new(move |_, s| s.resize_active(side)),
+            );
+        }
+        self.insert_action_group("session", Some(actions));
+    }
+
+    fn new_action(&self, name: &str, run: Box<dyn Fn(&Window)>) -> gio::SimpleAction {
+        let action = gio::SimpleAction::new(name, None);
+        action.connect_activate(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, _| run(&window)
+        ));
+        action
+    }
+
+    fn watch_settings(&self) {
+        self.global().connect_changed(
+            None,
+            glib::clone!(
+                #[weak(rename_to = window)]
+                self,
+                move |_, key| match key {
+                    "use-tabs" | "tab-position" | "sidebar-on-right" => window.apply_settings(),
+                    "app-title" => window.queue_update(),
+                    _ => {}
+                }
+            ),
+        );
+        self.apply_settings();
+    }
+
+    fn apply_settings(&self) {
+        let global = self.global();
+        self.imp()
+            .notebook
+            .set_tab_pos(match global.string("tab-position").as_str() {
+                "left" => gtk::PositionType::Left,
+                "right" => gtk::PositionType::Right,
+                "bottom" => gtk::PositionType::Bottom,
+                _ => gtk::PositionType::Top,
+            });
+        let tabs = self.uses_tabs();
+        self.imp().session_button.set_visible(!tabs);
+        if tabs && self.sidebar().is_open() {
+            self.sidebar().close();
+        }
+        self.sidebar()
+            .set_on_right(global.boolean("sidebar-on-right"));
+        self.update_tab_bar();
+    }
+
+    fn uses_tabs(&self) -> bool {
+        self.global().boolean("use-tabs")
+    }
+
+    fn update_tab_bar(&self) {
+        let notebook = &self.imp().notebook;
+        notebook.set_show_tabs(self.uses_tabs() && notebook.n_pages() > 1);
+        self.queue_update();
+    }
+
+    // Titles and state
+
+    /// Refreshes titles and buttons once the current burst of changes is over.
+    pub fn queue_update(&self) {
+        if self.imp().update_pending.replace(true) {
+            return;
+        }
+        glib::idle_add_local_once(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move || {
+                window.imp().update_pending.set(false);
+                window.update();
+            }
+        ));
+    }
+
+    fn update(&self) {
+        let imp = self.imp();
+        let sessions = self.sessions();
+        let number = self.current_number().unwrap_or(0);
+        imp.session_label
+            .set_text(&format!("{number} / {}", sessions.len()));
+        for session in &sessions {
+            let label = imp.notebook.tab_label(session);
+            if let Some(label) = label.and_downcast::<TabLabel>() {
+                label.update();
+            }
+        }
+        self.sidebar().update();
+
+        let Some(session) = self.current_session() else {
+            return;
+        };
+        let title = title::expand(&self.global().string("app-title"), |name| match name {
+            "appName" => Some(APP_NAME.to_owned()),
+            "sessionName" => Some(session.display_name()),
+            "sessionNumber" => Some(number.to_string()),
+            "sessionCount" => Some(sessions.len().to_string()),
+            _ => session.variable(name),
+        });
+        self.set_title(Some(&title));
+
+        let split = !session.is_maximized();
+        let detach = session.panes().len() > 1 || sessions.len() > 1;
+        for (name, enabled) in [
+            ("add-right", split),
+            ("add-down", split),
+            ("detach-terminal", detach),
+        ] {
+            let action = imp.session_actions.lookup_action(name);
+            if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+                action.set_enabled(enabled);
+            }
+        }
+    }
+
+    // Sessions
+
+    pub fn sessions(&self) -> Vec<Session> {
+        let notebook = &self.imp().notebook;
+        (0..notebook.n_pages())
+            .filter_map(|i| notebook.nth_page(Some(i)).and_downcast())
+            .collect()
+    }
+
+    pub fn current_session(&self) -> Option<Session> {
+        let notebook = &self.imp().notebook;
+        notebook.nth_page(notebook.current_page()).and_downcast()
+    }
+
+    fn current_number(&self) -> Option<u32> {
+        self.imp().notebook.current_page().map(|index| index + 1)
+    }
+
+    fn active_pane(&self) -> Option<TerminalPane> {
+        self.current_session()?.active_pane()
     }
 
     /// Where a new window opened from this one should start.
     pub fn local_directory(&self) -> Option<PathBuf> {
-        let pane = self.imp().pane.borrow();
-        pane.as_ref().map(TerminalPane::local_directory)
+        Some(self.active_pane()?.local_directory())
+    }
+
+    pub fn add_session(&self, session: &Session) {
+        let notebook = &self.imp().notebook;
+        let index = notebook.append_page(session, Some(&TabLabel::new(session)));
+        notebook.set_current_page(Some(index));
+        session.grab_focus();
+    }
+
+    /// Creates a session like the active terminal, asking for details if the
+    /// settings say so.
+    pub fn new_session(&self) {
+        if self.sidebar().is_open() {
+            self.sidebar().close();
+        }
+        let active = self.active_pane().map(|pane| pane.record());
+        let terminal = TerminalRecord {
+            profile: active
+                .as_ref()
+                .map_or_else(profile::default_uuid, |a| a.profile.clone()),
+            directory: active.map_or_else(String::new, |a| a.directory),
+            ..TerminalRecord::default()
+        };
+        if !self.global().boolean("prompt-on-new-session") {
+            return self.add_session(&Session::new(None, &terminal));
+        }
+        let default_name = self.global().string("session-name");
+        let profile = terminal.profile.clone();
+        dialogs::new_session(
+            self,
+            &default_name.clone(),
+            &profile,
+            glib::clone!(
+                #[weak(rename_to = window)]
+                self,
+                move |name, profile| {
+                    let name = (!name.is_empty() && default_name != name).then(|| name.to_owned());
+                    let terminal = TerminalRecord {
+                        profile: profile.to_owned(),
+                        ..terminal.clone()
+                    };
+                    window.add_session(&Session::new(name, &terminal));
+                }
+            ),
+        );
+    }
+
+    pub fn show_session(&self, session: &Session) {
+        let notebook = &self.imp().notebook;
+        notebook.set_current_page(notebook.page_num(session));
+        session.grab_focus();
+    }
+
+    fn show_relative(&self, offset: i32) {
+        let notebook = &self.imp().notebook;
+        let count = notebook.n_pages() as i32;
+        if let Some(current) = notebook.current_page()
+            && let Some(next) =
+                notebook.nth_page(Some((current as i32 + offset).rem_euclid(count) as u32))
+            && let Some(session) = next.downcast_ref()
+        {
+            self.show_session(session);
+        }
+    }
+
+    /// Moves the current session by one place. As in Tilix it goes from the
+    /// first place to the last, but stops at the end.
+    fn reorder_current(&self, offset: i32) {
+        let notebook = &self.imp().notebook;
+        if let (Some(session), Some(index)) = (self.current_session(), notebook.current_page()) {
+            let last = notebook.n_pages() - 1;
+            let target = if offset < 0 {
+                index.checked_sub(1).unwrap_or(last)
+            } else {
+                (index + 1).min(last)
+            };
+            notebook.reorder_child(&session, Some(target));
+        }
+    }
+
+    /// Gives the pane that belongs to a newly shown session the shortcuts and
+    /// the focus. The page itself is only mapped after this signal.
+    fn session_shown(&self, session: &Session) {
+        if let Some(pane) = session.active_pane() {
+            self.pane_focused(&pane);
+        }
+        if !self.sidebar().is_open() {
+            glib::idle_add_local_once(glib::clone!(
+                #[weak]
+                session,
+                move || {
+                    if session.is_mapped() {
+                        session.grab_focus();
+                    }
+                }
+            ));
+        }
+    }
+
+    pub fn pane_focused(&self, pane: &TerminalPane) {
+        // Shortcuts look for actions on the window, not on the focused widget.
+        self.insert_action_group("terminal", Some(pane.actions()));
+        self.queue_update();
+    }
+
+    pub fn ask_session_name(&self, session: &Session) {
+        dialogs::session_name(
+            self,
+            &session.name_template(),
+            glib::clone!(
+                #[weak]
+                session,
+                move |name| session.rename(name)
+            ),
+        );
+    }
+
+    /// Removes a session without asking. An empty window closes itself.
+    pub fn remove_session(&self, session: &Session) {
+        let notebook = &self.imp().notebook;
+        notebook.remove_page(notebook.page_num(session));
+    }
+
+    pub fn confirm_close_session(&self, session: &Session) {
+        let Some(processes) = session.running_processes() else {
+            return self.remove_session(session);
+        };
+        dialogs::confirm_processes(
+            Some(self),
+            "Close Session",
+            &[processes],
+            glib::clone!(
+                #[weak]
+                session,
+                move || {
+                    if let Some(window) = session.window() {
+                        window.remove_session(&session);
+                    }
+                }
+            ),
+        );
+    }
+
+    fn close_if_empty(&self) {
+        if self.imp().notebook.n_pages() > 0 || self.imp().close_confirmed.get() {
+            return;
+        }
+        if self.global().boolean("close-with-last-session") {
+            self.close_now();
+        } else {
+            self.new_session();
+        }
+    }
+
+    // Moving sessions
+
+    /// Takes a session from another window.
+    pub fn attach_session(&self, session: &Session) {
+        let Some(source) = session.window() else {
+            return;
+        };
+        if source != *self {
+            source.remove_session(session);
+            self.add_session(session);
+        }
+    }
+
+    /// Puts a session in the place of another one in this window.
+    pub fn move_session_to(&self, session: &Session, place: &Session) {
+        self.attach_session(session);
+        let notebook = &self.imp().notebook;
+        notebook.reorder_child(session, notebook.page_num(place));
+        self.queue_update();
+    }
+
+    /// Moves a session to a new window, unless it is the only one here.
+    pub fn detach_session(&self, session: &Session) {
+        if self.imp().notebook.n_pages() > 1 {
+            session.set_thumbnail(thumbnail::capture(session, THUMBNAIL_SCALE));
+            self.remove_session(session);
+            self.open_in_new_window(session);
+        }
+    }
+
+    pub fn open_in_new_window(&self, session: &Session) {
+        let Some(app) = self.app() else { return };
+        let window = Window::empty(&app);
+        window.add_session(session);
+        window.present();
+    }
+
+    fn app(&self) -> Option<gtk::Application> {
+        self.application()
+    }
+
+    // Sidebar
+
+    fn open_sidebar(&self) {
+        if !self.uses_tabs() && !self.sidebar().is_open() {
+            self.sidebar().open();
+            self.set_sidebar_state(true);
+        }
+    }
+
+    /// Called by the sidebar, which also closes itself.
+    fn sidebar_closed(&self) {
+        self.set_sidebar_state(false);
+        if let Some(session) = self.current_session() {
+            session.grab_focus();
+        }
+    }
+
+    fn set_sidebar_state(&self, open: bool) {
+        let action = self.lookup_action("view-sidebar");
+        if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+            action.set_state(&open.to_variant());
+        }
+    }
+
+    // Closing
+
+    /// Everything running in this window, or None if there are only shells.
+    pub fn running_processes(&self) -> Option<ProcessTree> {
+        let sessions = self.sessions();
+        let children: Vec<ProcessTree> = sessions
+            .iter()
+            .filter_map(Session::running_processes)
+            .collect();
+        (!children.is_empty()).then(|| ProcessTree {
+            label: format!("Window ({})", self.title().unwrap_or_default()),
+            children,
+        })
+    }
+
+    fn confirm_close(&self) {
+        let close = glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move || window.close_now()
+        );
+        if let Some(processes) = self.running_processes() {
+            dialogs::confirm_processes(Some(self), "Close Window", &[processes], close);
+        } else if self.imp().notebook.n_pages() > 1 {
+            dialogs::confirm_sessions(self, close);
+        } else {
+            close();
+        }
+    }
+
+    /// Closes the window without asking.
+    pub fn close_now(&self) {
+        self.imp().close_confirmed.set(true);
+        self.close();
     }
 }
 
-fn header_bar() -> gtk::HeaderBar {
-    let menu = gio::Menu::new();
-    menu.append(Some("New Window"), Some("app.new-window"));
-    menu.append(Some("About Tilix-rs"), Some("app.about"));
-    let button = gtk::MenuButton::builder()
-        .icon_name("open-menu-symbolic")
-        .tooltip_text("Menu")
-        .menu_model(&menu)
-        // Keeps the keyboard in the terminal when the button is clicked.
-        .focus_on_click(false)
-        .build();
-    let header = gtk::HeaderBar::new();
-    header.pack_end(&button);
-    header
+/// Shortcuts count from 1, and 0 stands for the tenth.
+fn number_from_digit(digit: usize) -> usize {
+    if digit == 0 { 10 } else { digit }
 }

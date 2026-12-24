@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <!-- GTK looks for icons in the "icons" folder below the application's path. -->
+  <gresource prefix="/io/github/alexblaeuer/TilixRs">
+    <file>icons/scalable/actions/tilix-add-horizontal-symbolic.svg</file>
+    <file>icons/scalable/actions/tilix-add-vertical-symbolic.svg</file>
+  </gresource>
+</gresources>

@@ -14,6 +14,8 @@ use glib::{OptionArg, OptionFlags};
 pub struct Options {
     pub working_directory: Option<PathBuf>,
     pub command: Option<String>,
+    /// Session files to open instead of a new session.
+    pub sessions: Vec<PathBuf>,
 }
 
 pub fn add_options(app: &gtk::Application) {
@@ -24,6 +26,14 @@ pub fn add_options(app: &gtk::Application) {
         OptionArg::String,
         "Set the working directory of the terminal",
         Some("DIRECTORY"),
+    );
+    app.add_main_option(
+        "session",
+        glib::Char::from(b's'),
+        OptionFlags::NONE,
+        OptionArg::StringArray,
+        "Open the specified session",
+        Some("SESSION_NAME"),
     );
     app.add_main_option(
         "command",
@@ -44,10 +54,20 @@ pub fn add_options(app: &gtk::Application) {
 }
 
 /// Reads the options of a local or forwarded invocation. An explicit working
-/// directory wins over the directory the caller was in.
-pub fn parse(command_line: &gio::ApplicationCommandLine) -> Options {
+/// directory wins over the directory the caller was in. Err is the exit code
+/// after an invalid combination, which has been reported to the caller.
+pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> {
     let dict = command_line.options_dict();
     let cwd = command_line.cwd();
+    let sessions = dict.lookup::<Vec<String>>("session").ok().flatten();
+    let sessions = sessions.unwrap_or_default();
+    if !sessions.is_empty() && (dict.contains("working-directory") || dict.contains("command")) {
+        command_line.printerr_literal(
+            "You cannot load a session and set a profile/working directory/execute command \
+             option, please choose one or the other\n",
+        );
+        return Err(1);
+    }
     let requested = dict
         .lookup::<String>("working-directory")
         .ok()
@@ -64,10 +84,14 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Options {
                 None
             }
         });
-    Options {
+    Ok(Options {
+        sessions: sessions
+            .iter()
+            .map(|path| resolve_path(path, cwd.as_deref()))
+            .collect(),
         working_directory: requested.or(cwd),
         command: dict.lookup::<String>("command").ok().flatten(),
-    }
+    })
 }
 
 /// Everything after `-e` or `-x` is the command, which GOption cannot express.

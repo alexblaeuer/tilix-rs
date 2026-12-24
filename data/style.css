@@ -19,3 +19,42 @@ window.tilix-window {
 .tilix-window vte-terminal {
     background: none;
 }
+
+.tilix-terminal-title {
+    color: alpha(@theme_fg_color, 0.55);
+}
+
+.tilix-terminal-title.focused {
+    color: @theme_fg_color;
+}
+
+.tilix-terminal-title button {
+    padding: 0 4px;
+    min-height: 20px;
+    min-width: 20px;
+}
+
+/* The header of the notebook keeps its theme background. */
+.tilix-window notebook,
+.tilix-window notebook > stack {
+    background: none;
+}
+
+/* Theme borders can be translucent, which would show the desktop. */
+.tilix-handle {
+    background-color: @theme_bg_color;
+    background-image: linear-gradient(@borders, @borders);
+}
+
+.tilix-drop-hint {
+    background-color: alpha(@theme_selected_bg_color, 0.4);
+    border: 2px solid @theme_selected_bg_color;
+}
+
+.tilix-sidebar {
+    background-color: @theme_bg_color;
+}
+
+.tilix-sidebar-picture {
+    background-color: @theme_base_color;
+}

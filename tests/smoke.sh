@@ -35,5 +35,16 @@ run -w /usr -x sh -c 'printf "%s\n" "$TILIX_ID" "$PWD" "$(pwd)" "$TERM" "$1" >"$
 [ "$(sed -n 2,3p "$out/child" | tr '\n' ' ')" = "/usr /usr " ] || fail "wrong directory"
 [ "$(sed -n 5p "$out/child")" = "two words" ] || fail "arguments were split"
 [ "$(cat "$out/size")" = "24 80" ] || fail "size is $(cat "$out/size"), not 24 80"
+
+# A session file as Tilix writes it. Each terminal reports and ends.
+cat >"$out/session.json" <<EOF
+{"version": "1.0", "type": "Session", "name": "Smoke", "width": 800, "height": 500, "synchronizedInput": false,
+ "child": {"type": "Paned", "orientation": 0, "position": 50, "ratio": 0.5,
+  "child1": {"type": "Terminal", "profile": "gone", "directory": "/usr", "overrideCommand": "sh -c 'sleep 1; pwd >$out/left'"},
+  "child2": {"type": "Terminal", "profile": "gone", "directory": "/etc", "overrideCommand": "sh -c 'sleep 1; pwd >$out/right'"}}}
+EOF
+run -s "$out/session.json" || fail "app did not exit cleanly after the session ended"
+[ "$(cat "$out/left" "$out/right" | tr '\n' ' ')" = "/usr /etc " ] || fail "session was not restored"
+if run -s "$out/session.json" -w /usr; then fail "--session with --working-directory was accepted"; fi
 if grep -E 'CRITICAL|WARNING' "$out/log"; then fail "GTK reported problems"; fi
 echo "smoke test passed"

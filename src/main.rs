@@ -8,8 +8,11 @@ mod actions;
 mod app;
 mod cli;
 mod profile;
+mod session;
 mod settings;
 mod terminal;
+mod thumbnail;
+mod title;
 mod vte_info;
 mod window;
 
