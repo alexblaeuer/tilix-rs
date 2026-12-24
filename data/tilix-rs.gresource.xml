@@ -2,6 +2,7 @@
 <gresources>
   <!-- GTK looks for icons in the "icons" folder below the application's path. -->
   <gresource prefix="/io/github/alexblaeuer/TilixRs">
+    <file>icons/scalable/apps/io.github.alexblaeuer.TilixRs.svg</file>
     <file>icons/scalable/actions/tilix-add-horizontal-symbolic.svg</file>
     <file>icons/scalable/actions/tilix-add-vertical-symbolic.svg</file>
     <file>schemes/base16-twilight-dark.json</file>

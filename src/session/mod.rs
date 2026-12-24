@@ -695,6 +695,7 @@ impl Session {
     pub fn take_pane(&self, pane: &TerminalPane, at: &TerminalPane, side: Side) {
         let Some(source) = pane.session() else { return };
         source.release(pane);
+        TerminalPane::dropped();
         self.insert_pane(pane, at, side);
         source.leave_if_empty();
     }

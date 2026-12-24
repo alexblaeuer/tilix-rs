@@ -1,0 +1,113 @@
+.\" This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+.\" distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+.\" Based on the manual page of Tilix.
+.TH TILIX\-RS 1 "24 December 2026" "0.1.0" "Tilix-rs Commands"
+.SH NAME
+tilix\-rs \- tiling terminal emulator
+.SH SYNOPSIS
+.B tilix\-rs
+.RI [ options ]
+.SH DESCRIPTION
+\fBtilix\-rs\fP is a terminal emulator that shows several terminals side by side. It is a port of \fBtilix\fP(1) to GTK 4 and can be installed beside it.
+.SH OPTIONS
+The \fBtilix\-rs\fP application accepts the following command line parameters:
+.TP
+.B \-h, \-\-help 
+Show help options.
+.TP
+.B \-v, \-\-version
+Show the version of Tilix\-rs as well as the versions of dependent components.
+.TP
+.B \-w, \-\-working\-directory=DIRECTORY
+Set the working directory of the terminal.
+.TP
+.B \-p, \-\-profile=PROFILE_NAME
+Set the starting profile using the name of one of the existing profiles. If it matches none of those, the default profile will be used.
+.TP
+.B \-t, \-\-title=TITLE
+Set the title of the new terminal.
+.TP
+.B \-s, \-\-session=SESSION_NAME
+Open a session file, which describes an arrangement of terminals. The terminals are new ones. Can be used several times.
+.TP
+.B \-a, \-\-action=ACTION_NAME
+Run the action of a shortcut in the running instance. It applies to the terminal that the command is used in, or else to the active one. With \fB\-\-focus\-window\fP the window also comes to the front. These are the most useful ones:
+.RS
+.TP
+.B session\-add\-right
+Add a new terminal to the right of the current one.
+.TP
+.B session\-add\-down
+Add a new terminal below the current one.
+.TP
+.B app\-new\-session
+Create a new session within the current window. Opens a window if there is none.
+.TP
+.B app\-new\-window
+Create a new window.
+.RE
+.IP
+All names are listed by \fBgsettings list\-keys io.github.alexblaeuer.TilixRs.Keybindings\fP. The exit status is 2 if the action is not possible.
+.TP
+.B \-e, \-\-command=COMMAND
+Execute all text after this parameter as a command, thus this parameter must be the last parameter.
+.TP
+.B \-\-maximize
+Maximize the terminal window.
+.TP
+.B \-\-minimize
+Minimize the terminal window.
+.TP
+.B \-\-full\-screen
+Full-screen the terminal window.
+.TP
+.B \-\-focus\-window
+Focus the existing window.
+.TP
+.B \-\-window\-style=WINDOW_STYLE
+Override the preferred window style, one of:
+.RS
+.TP
+.B normal
+Normal window look.
+.TP
+.B disable\-csd
+No decorations by the application itself.
+.TP
+.B disable\-csd\-hide\-toolbar
+The same without a toolbar.
+.TP
+.B borderless
+No window borders.
+.RE
+.TP
+.B \-\-new\-process
+Start an additional instance as a new process. Its windows cannot exchange terminals with those of other instances. This is only intended for debugging.
+.TP
+.B \-g, \-\-group=GROUP_NAME
+Use a separate process for all windows of this group. Experimental.
+.TP
+.B \-\-geometry=GEOMETRY
+Set the window size; for example: 80x24, or 80x24+200+200 (COLSxROWS+X+Y). The position only works on X11.
+.TP
+.B \-q, \-\-quake
+Open a window in quake mode, or show and hide the one that is open. Meant for a keyboard shortcut in the settings of the desktop.
+.TP
+.B \-\-preferences
+Show the preferences directly.
+.SH ENVIRONMENT
+.TP
+.B TILIX_ID
+Set in each terminal to its own ID. \fB\-\-action\fP uses it.
+.TP
+.B TILIX_QUAKE
+Set to 1 in the terminals of the quake window.
+.SH FILES
+.TP
+.I ~/.config/tilix\-rs/schemes
+Your own color schemes. Those in \fI~/.config/tilix/schemes\fP are used too.
+.TP
+.I ~/.config/tilix\-rs/bookmarks.json
+Bookmarks.
+.SH AUTHOR
+Tilix was written by Gerald Nunn and other contributors.

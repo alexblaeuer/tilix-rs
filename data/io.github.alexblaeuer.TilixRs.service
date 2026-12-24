@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=io.github.alexblaeuer.TilixRs
+Exec=tilix-rs --gapplication-service

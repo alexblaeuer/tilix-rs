@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.alexblaeuer.TilixRs</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+
+  <name>Tilix-rs</name>
+  <summary>A tiling terminal emulator</summary>
+  <developer id="io.github.alexblaeuer">
+    <name translate="no">The Tilix-rs developers</name>
+  </developer>
+
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+
+  <description>
+    <p>
+      Tilix-rs is a port of the Tilix terminal emulator to Rust and GTK 4. It is not made by the developers of Tilix.
+    </p>
+    <p>It lets you:</p>
+    <ul>
+      <li>Split terminals horizontally and vertically in any arrangement</li>
+      <li>Move terminals by drag and drop, within a window and between windows</li>
+      <li>Type into several terminals at the same time</li>
+      <li>Save an arrangement of terminals to a file, and open it again</li>
+      <li>Use color schemes and session files made for Tilix</li>
+      <li>Drop a terminal down from the edge of the screen</li>
+      <li>Get a notification when a command ends out of view</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.alexblaeuer.TilixRs.desktop</launchable>
+  <provides>
+    <binary>tilix-rs</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-24"/>
+  </releases>
+</component>

@@ -8,7 +8,7 @@ use std::path::Path;
 
 use gio::prelude::*;
 
-use crate::{settings, vte_info};
+use crate::{host, settings, vte_info};
 
 const KNOWN_SHELLS: &[&str] = &[
     "/bin/bash",
@@ -31,6 +31,9 @@ pub struct Launch {
 
 /// The user's shell: passwd entry, then $SHELL, then a list of known shells.
 fn user_shell() -> String {
+    if host::is_sandboxed() {
+        return host::user_shell().unwrap_or_else(|| "/bin/sh".to_owned());
+    }
     vte_info::user_shell()
         .filter(|s| Path::new(s).exists())
         .or_else(|| std::env::var("SHELL").ok().filter(|s| !s.is_empty()))
@@ -52,7 +55,14 @@ pub fn launch(profile: &gio::Settings, command: Option<&str>) -> Result<Launch, 
         .or(custom);
     match command {
         Some(command) => command_launch(&command),
-        None => Ok(shell_launch(&user_shell(), profile.boolean("login-shell"))),
+        None => {
+            let (shell, login) = (user_shell(), profile.boolean("login-shell"));
+            Ok(if host::is_sandboxed() {
+                host_shell_launch(shell, login)
+            } else {
+                shell_launch(&shell, login)
+            })
+        }
     }
 }
 
@@ -76,6 +86,18 @@ fn shell_launch(shell: &str, login: bool) -> Launch {
         flags |= glib::SpawnFlags::FILE_AND_ARGV_ZERO;
     }
     Launch { argv, flags }
+}
+
+/// Flatpak cannot set argv[0], but shells also have an option for this.
+fn host_shell_launch(shell: String, login: bool) -> Launch {
+    let mut argv = vec![shell];
+    if login {
+        argv.push("-l".to_owned());
+    }
+    Launch {
+        argv,
+        flags: glib::SpawnFlags::DEFAULT,
+    }
 }
 
 /// Variables added to the environment of the child.

@@ -8,6 +8,8 @@ use std::fs;
 
 use rustix::termios::{LocalModes, tcgetattr, tcgetpgrp};
 
+use crate::host;
+
 const SHELLS: &[&str] = &[
     "ash", "bash", "csh", "dash", "elvish", "fish", "ksh", "nu", "pwsh", "sh", "tcsh", "zsh",
 ];
@@ -38,13 +40,18 @@ pub enum Foreground {
     Keys,
 }
 
-fn foreground_group(pty: &vte4::Pty) -> Option<i32> {
+/// `child` is what we started in the terminal.
+fn foreground_group(pty: &vte4::Pty, child: i32) -> Option<i32> {
+    if host::is_sandboxed() {
+        // The terminal does not tell us about processes outside of the sandbox.
+        return terminal_group_from_stat(&stat(child)?);
+    }
     Some(tcgetpgrp(pty.fd()).ok()?.as_raw_nonzero().get())
 }
 
 /// The process in the foreground, unless that is `shell_pid`.
 pub fn foreground_pid(pty: &vte4::Pty, shell_pid: i32) -> Option<i32> {
-    foreground_group(pty).filter(|pid| *pid != shell_pid)
+    foreground_group(pty, shell_pid).filter(|pid| *pid != shell_pid)
 }
 
 /// Name of the terminal's foreground process, unless that is `shell_pid`.
@@ -57,7 +64,7 @@ pub fn foreground(pty: &vte4::Pty, shell_pid: i32) -> Option<String> {
 /// What has the terminal. `child_is_shell` tells whether we started a shell or
 /// something that may be anything.
 pub fn foreground_kind(pty: &vte4::Pty, child: i32, child_is_shell: bool) -> Foreground {
-    let Some(pid) = foreground_group(pty) else {
+    let Some(pid) = foreground_group(pty, child) else {
         return Foreground::Lines;
     };
     let name = name(pid).unwrap_or_default();
@@ -78,13 +85,12 @@ pub fn foreground_kind(pty: &vte4::Pty, child: i32, child_is_shell: bool) -> For
 
 /// Name of the process at the end of the chain that has the terminal, for
 /// example that of an editor started by a script.
-pub fn active_name(pty: &vte4::Pty) -> Option<String> {
-    let group = foreground_group(pty)?;
+pub fn active_name(pty: &vte4::Pty, child: i32) -> Option<String> {
+    let group = foreground_group(pty, child)?;
     let mut pid = group;
     // Processes can come and go meanwhile, so this must not go on forever.
     for _ in 0..32 {
-        let children = fs::read_to_string(format!("/proc/{pid}/task/{pid}/children"));
-        let children = children.unwrap_or_default();
+        let children = read(&format!("{pid}/task/{pid}/children")).unwrap_or_default();
         let next = children
             .split_whitespace()
             .filter_map(|child| child.parse().ok())
@@ -99,14 +105,24 @@ pub fn active_name(pty: &vte4::Pty) -> Option<String> {
 
 /// The command line of a process, with spaces between its words.
 pub fn command_line(pid: i32) -> Option<String> {
+    if host::is_sandboxed() {
+        return host::read_proc(&format!("{pid}/cmdline")).map(|line| line.trim().to_owned());
+    }
     let bytes = fs::read(format!("/proc/{pid}/cmdline")).ok()?;
     let words = bytes.split(|b| *b == 0).filter(|word| !word.is_empty());
     let words: Vec<_> = words.map(String::from_utf8_lossy).collect();
     (!words.is_empty()).then(|| words.join(" "))
 }
 
+fn read(name: &str) -> Option<String> {
+    if host::is_sandboxed() {
+        return host::read_proc(name);
+    }
+    fs::read_to_string(format!("/proc/{name}")).ok()
+}
+
 fn stat(pid: i32) -> Option<String> {
-    fs::read_to_string(format!("/proc/{pid}/stat")).ok()
+    read(&format!("{pid}/stat"))
 }
 
 fn name(pid: i32) -> Option<String> {
@@ -122,10 +138,20 @@ fn name_from_stat(stat: &str) -> Option<&str> {
     stat.get(stat.find('(')? + 1..stat.rfind(')')?)
 }
 
-/// After the name come state, parent and process group.
-fn group_from_stat(stat: &str) -> Option<i32> {
+/// After the name come state, parent, process group, session, terminal and the
+/// group that has the terminal.
+fn number_from_stat(stat: &str, position: usize) -> Option<i32> {
     let rest = stat.get(stat.rfind(')')? + 1..)?;
-    rest.split_whitespace().nth(2)?.parse().ok()
+    rest.split_whitespace().nth(position)?.parse().ok()
+}
+
+fn group_from_stat(stat: &str) -> Option<i32> {
+    number_from_stat(stat, 2)
+}
+
+/// None without a terminal, which is -1.
+fn terminal_group_from_stat(stat: &str) -> Option<i32> {
+    number_from_stat(stat, 5).filter(|group| *group > 0)
 }
 
 #[cfg(test)]
@@ -143,6 +169,11 @@ mod tests {
     fn process_groups() {
         assert_eq!(group_from_stat("12 (a) b) S 1 34 5"), Some(34));
         assert_eq!(group_from_stat("12 (a)"), None);
+        assert_eq!(
+            terminal_group_from_stat("12 (a b) S 1 34 5 6 78 9"),
+            Some(78)
+        );
+        assert_eq!(terminal_group_from_stat("12 (a) S 1 34 5 0 -1 9"), None);
     }
 
     #[test]

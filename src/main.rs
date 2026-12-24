@@ -11,6 +11,7 @@ mod bookmark;
 mod cli;
 mod csv;
 mod encoding;
+mod host;
 mod import;
 mod password;
 mod prefs;
@@ -24,17 +25,31 @@ mod title;
 mod vte_info;
 mod window;
 
+use std::path::Path;
+
 use gio::prelude::*;
 
 fn main() -> glib::ExitCode {
-    let args = cli::fold_command(std::env::args().collect());
+    let mut args = cli::fold_command(std::env::args().collect());
     // Works without a display, so it is handled before GTK starts.
     if args[1..].iter().any(|a| a == "-v" || a == "--version") {
         print_versions();
         return glib::ExitCode::SUCCESS;
     }
+    // D-Bus starts us in the root directory, but terminals should open at home.
+    if args[1..].iter().any(|a| a == "--gapplication-service")
+        && std::env::current_dir().is_ok_and(|directory| directory == Path::new("/"))
+        && let Err(error) = std::env::set_current_dir(glib::home_dir())
+    {
+        eprintln!("Could not go to the home directory: {error}");
+    }
     glib::set_prgname(Some(settings::APP_ID));
-    app::new().run_with_args(&args)
+    let instance = cli::Instance::from_args(&args);
+    // So that `--action` acts on the terminal it is used in.
+    if let Ok(uuid) = std::env::var("TILIX_ID") {
+        args.insert(1, format!("--{}={uuid}", cli::TERMINAL_UUID));
+    }
+    app::new(&instance).run_with_args(&args)
 }
 
 fn print_versions() {

@@ -13,6 +13,40 @@ use crate::session::TerminalRecord;
 use crate::window::Offset;
 use crate::{profile, shell};
 
+/// Hidden option with the terminal that a launch comes from.
+pub const TERMINAL_UUID: &str = "terminalUUID";
+
+/// Which process a launch belongs to. This has to be known before GApplication reads
+/// the options.
+#[derive(Debug, Default, PartialEq)]
+pub struct Instance {
+    pub new_process: bool,
+    pub group: Option<String>,
+}
+
+impl Instance {
+    pub fn from_args(args: &[String]) -> Self {
+        let mut instance = Self::default();
+        let mut args = args.iter().skip(1);
+        while let Some(arg) = args.next() {
+            match arg.as_str() {
+                "-e" => break,
+                "--new-process" => instance.new_process = true,
+                "-g" | "--group" => instance.group = args.next().cloned(),
+                _ => {
+                    let group = arg.strip_prefix("--group=");
+                    let short = || arg.strip_prefix("-g").filter(|_| !arg.starts_with("--"));
+                    if let Some(group) = group.or_else(short) {
+                        instance.group = Some(group.to_owned());
+                    }
+                }
+            }
+        }
+        instance.group = instance.group.filter(|group| !group.is_empty());
+        instance
+    }
+}
+
 /// What one invocation asked for.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Options {
@@ -30,6 +64,10 @@ pub struct Options {
     pub preferences: bool,
     /// Show or hide the window in quake mode.
     pub quake: bool,
+    /// Key of a shortcut whose action to run, instead of opening something.
+    pub action: Option<String>,
+    /// The terminal this comes from.
+    pub terminal: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -93,6 +131,13 @@ pub fn add_options(app: &gtk::Application) {
             Some("SESSION_NAME"),
         ),
         (
+            "action",
+            'a',
+            OptionArg::String,
+            "Send an action to current Tilix-rs instance",
+            Some("ACTION_NAME"),
+        ),
+        (
             "command",
             'e',
             OptionArg::String,
@@ -135,6 +180,20 @@ pub fn add_options(app: &gtk::Application) {
             None,
         ),
         (
+            "new-process",
+            '\0',
+            OptionArg::None,
+            "Start additional instance as new process (Not Recommended)",
+            None,
+        ),
+        (
+            "group",
+            'g',
+            OptionArg::String,
+            "Group Tilix-rs instances into different processes (Experimental, not recommended)",
+            Some("GROUP_NAME"),
+        ),
+        (
             "geometry",
             '\0',
             OptionArg::String,
@@ -172,6 +231,14 @@ pub fn add_options(app: &gtk::Application) {
             value,
         );
     }
+    app.add_main_option(
+        TERMINAL_UUID,
+        glib::Char::from(0),
+        OptionFlags::HIDDEN,
+        OptionArg::String,
+        "Hidden argument to pass terminal UUID",
+        Some("TERMINAL_UUID"),
+    );
 }
 
 /// Reads the options of a local or forwarded invocation. An explicit working
@@ -258,6 +325,8 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> 
         focus_window: dict.contains("focus-window"),
         preferences: dict.contains("preferences"),
         quake,
+        action: text("action"),
+        terminal: text(TERMINAL_UUID),
     })
 }
 
@@ -393,6 +462,29 @@ mod tests {
         let parsed = glib::shell_parse_argv(&fold(&all)[2]).unwrap();
         let parsed: Vec<_> = parsed.iter().map(|s| s.to_str().unwrap()).collect();
         assert_eq!(parsed, args);
+    }
+
+    #[test]
+    fn instances() {
+        let instance = |args: &[&str]| {
+            let args: Vec<String> = ["tilix-rs"]
+                .iter()
+                .chain(args)
+                .map(|s| s.to_string())
+                .collect();
+            let found = Instance::from_args(&args);
+            (found.new_process, found.group)
+        };
+        let group = |name: &str| (false, Some(name.to_owned()));
+        assert_eq!(instance(&[]), (false, None));
+        assert_eq!(instance(&["--new-process"]), (true, None));
+        assert_eq!(instance(&["-g", "work"]), group("work"));
+        assert_eq!(instance(&["-gwork"]), group("work"));
+        assert_eq!(instance(&["--group", "work"]), group("work"));
+        assert_eq!(instance(&["--group=work", "-q"]), group("work"));
+        assert_eq!(instance(&["--group="]), (false, None));
+        assert_eq!(instance(&["--geometry", "80x24"]), (false, None));
+        assert_eq!(instance(&["-e", "ls -g x --new-process"]), (false, None));
     }
 
     #[test]

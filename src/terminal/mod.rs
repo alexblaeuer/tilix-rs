@@ -24,7 +24,7 @@ mod triggers;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use gio::prelude::*;
@@ -43,7 +43,7 @@ use self::triggers::{Found, Trigger};
 use crate::prefs::{self, Page};
 use crate::session::{Session, Side, TerminalRecord};
 use crate::window::Window;
-use crate::{profile, settings, title};
+use crate::{host, profile, settings, title};
 
 const MAX_ZOOM: f64 = 5.0;
 const MIN_ZOOM: f64 = 0.1;
@@ -118,6 +118,8 @@ mod imp {
         /// Whether the session has no other terminals.
         pub single: Cell<bool>,
         pub title_override: RefCell<Option<String>>,
+        /// Where the pointer was when it entered without having moved.
+        pub entered_at: Cell<Option<(f64, f64)>>,
         pub child_pid: Cell<Option<i32>>,
         pub title_update_pending: Cell<bool>,
         /// Keys from a session file that this version does not use.
@@ -722,16 +724,19 @@ impl TerminalPane {
         let imp = self.imp();
         let uuid = self.uuid();
         let mut directory = imp.initial_directory.borrow().clone();
-        if !directory.is_dir() {
+        if !host::is_dir(&directory) {
             directory = glib::home_dir();
         }
         let launch = match spawn::launch(&self.profile(), imp.command.borrow().as_deref()) {
             Ok(launch) => launch,
             Err(error) => return self.spawn_failed(&error),
         };
-        let argv: Vec<&str> = launch.argv.iter().map(String::as_str).collect();
         let quake = self.window().is_some_and(|w| w.is_quake());
         let environment = spawn::environment(uuid, &directory, quake);
+        if host::is_sandboxed() {
+            return self.spawn_on_host(&directory, &launch.argv, &environment);
+        }
+        let argv: Vec<&str> = launch.argv.iter().map(String::as_str).collect();
         let environment: Vec<&str> = environment.iter().map(String::as_str).collect();
         self.vte().spawn_async(
             vte4::PtyFlags::DEFAULT,
@@ -749,6 +754,35 @@ impl TerminalPane {
                     Ok(pid) => pane.imp().child_pid.set(Some(pid.0)),
                     Err(error) => pane.spawn_failed(&error),
                 }
+            ),
+        );
+    }
+
+    /// VTE can only start programs inside of the sandbox.
+    fn spawn_on_host(&self, directory: &Path, argv: &[String], environment: &[String]) {
+        let flags = vte4::PtyFlags::DEFAULT;
+        let pty = match vte4::Pty::new_sync(flags, gio::Cancellable::NONE) {
+            Ok(pty) => pty,
+            Err(error) => return self.spawn_failed(&error),
+        };
+        self.vte().set_pty(Some(&pty));
+        host::spawn(
+            &pty,
+            directory,
+            argv,
+            environment,
+            glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |result| match result {
+                    Ok(pid) => pane.imp().child_pid.set(Some(pid)),
+                    Err(error) => pane.spawn_failed(&error),
+                }
+            ),
+            glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |status| pane.child_exited(status)
             ),
         );
     }

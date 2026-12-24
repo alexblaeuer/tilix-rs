@@ -4,6 +4,9 @@
  */
 //! The menu of the title bar and the context menu.
 
+use std::cell::Cell;
+use std::time::{Duration, Instant};
+
 use gio::prelude::*;
 use gtk::gdk;
 use gtk::prelude::*;
@@ -14,6 +17,13 @@ use super::TerminalPane;
 use crate::encoding::ENCODINGS;
 use crate::profile;
 use crate::vte_info::{self, ContextMenu};
+
+/// Time until GTK knows which terminal the pointer is over after a drop.
+const DROP_SETTLES: Duration = Duration::from_millis(300);
+
+thread_local! {
+    static LAST_DROP: Cell<Option<Instant>> = const { Cell::new(None) };
+}
 
 /// Adds a group of entries with their labels and actions.
 fn add_section(menu: &gio::Menu, entries: &[(&str, &str)]) {
@@ -256,13 +266,45 @@ impl TerminalPane {
         motion.connect_enter(glib::clone!(
             #[weak(rename_to = pane)]
             self,
-            move |_, _, _| {
-                if pane.global().boolean("focus-follow-mouse") && !pane.imp().focused.get() {
-                    pane.vte().grab_focus();
+            move |_, x, y| {
+                // GTK reports the terminal that was in this place before the drop.
+                let dropped = LAST_DROP
+                    .get()
+                    .is_some_and(|at| at.elapsed() < DROP_SETTLES);
+                pane.imp().entered_at.set(dropped.then_some((x, y)));
+                if !dropped {
+                    pane.follow_pointer();
                 }
             }
         ));
+        motion.connect_motion(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_, x, y| {
+                let entered = pane.imp().entered_at.get();
+                if entered.is_some_and(|at| at != (x, y)) {
+                    pane.imp().entered_at.set(None);
+                    pane.follow_pointer();
+                }
+            }
+        ));
+        motion.connect_leave(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| pane.imp().entered_at.set(None)
+        ));
         self.vte().add_controller(motion);
+    }
+
+    fn follow_pointer(&self) {
+        if self.global().boolean("focus-follow-mouse") && !self.imp().focused.get() {
+            self.vte().grab_focus();
+        }
+    }
+
+    /// Called when a terminal is dropped somewhere, which gives it the focus.
+    pub fn dropped() {
+        LAST_DROP.set(Some(Instant::now()));
     }
 }
 

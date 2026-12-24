@@ -69,6 +69,8 @@ mod imp {
         pub quake: Cell<bool>,
         /// It was in full screen when it was hidden.
         pub quake_fullscreen: Cell<bool>,
+        /// `--minimize` applies only once.
+        pub was_minimized: Cell<bool>,
         /// Counts how often it got or lost the focus.
         pub quake_focus_change: Cell<u32>,
     }
@@ -173,7 +175,18 @@ impl Window {
         };
         match options.window_state.or(saved) {
             Some(WindowState::Maximized) => self.maximize(),
-            Some(WindowState::Minimized) => self.minimize(),
+            // Only a window that is there can be minimized, and showing it undoes that.
+            Some(WindowState::Minimized) => {
+                self.connect_map(|window| {
+                    if !window.imp().was_minimized.replace(true) {
+                        glib::idle_add_local_once(glib::clone!(
+                            #[weak]
+                            window,
+                            move || window.minimize()
+                        ));
+                    }
+                });
+            }
             Some(WindowState::Fullscreen) => self.fullscreen(),
             None => {}
         }
@@ -682,7 +695,7 @@ impl Window {
         self.imp().notebook.current_page().map(|index| index + 1)
     }
 
-    fn active_pane(&self) -> Option<TerminalPane> {
+    pub fn active_pane(&self) -> Option<TerminalPane> {
         self.current_session()?.active_pane()
     }
 

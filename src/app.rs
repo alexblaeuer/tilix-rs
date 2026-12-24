@@ -6,34 +6,61 @@
 
 use gtk::prelude::*;
 
-use crate::cli::{self, Options};
+use crate::cli::{self, Instance, Options};
 use crate::session::{Session, Side};
 use crate::terminal::TerminalPane;
 use crate::window::{Window, dialogs};
 use crate::{actions, import, prefs, settings};
 
-pub fn new() -> gtk::Application {
+/// Exit code if `--action` cannot do anything.
+const NO_ACTION: u8 = 2;
+
+pub fn new(instance: &Instance) -> gtk::Application {
+    // Before GTK starts, since newer versions look for icons in there only once.
+    gio::resources_register_include!("tilix-rs.gresource")
+        .expect("the resources are part of the program");
+    let mut flags = gio::ApplicationFlags::HANDLES_COMMAND_LINE;
+    if instance.new_process {
+        flags |= gio::ApplicationFlags::NON_UNIQUE;
+    }
+    let mut id = settings::APP_ID.to_owned();
+    if let Some(group) = &instance.group {
+        let grouped = format!("{id}.{group}");
+        if gio::Application::id_is_valid(&grouped) {
+            id = grouped;
+        } else {
+            eprintln!("The application ID {grouped} is not valid");
+        }
+    }
     let app = gtk::Application::builder()
-        .application_id(settings::APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .application_id(id)
+        .flags(flags)
         .build();
     cli::add_options(&app);
     app.connect_startup(startup);
     app.connect_activate(|app| open_window(app, &Options::default()));
     app.connect_command_line(|app, command_line| match cli::parse(command_line) {
-        Ok(options) => {
-            open(app, &options);
-            glib::ExitCode::SUCCESS
-        }
+        Ok(options) => match &options.action {
+            Some(action) => match run_action(app, &options, action) {
+                Ok(()) => glib::ExitCode::SUCCESS,
+                Err(message) => {
+                    command_line.printerr_literal(&format!("{message}\n"));
+                    glib::ExitCode::from(NO_ACTION)
+                }
+            },
+            None => {
+                open(app, &options);
+                glib::ExitCode::SUCCESS
+            }
+        },
         Err(code) => glib::ExitCode::from(code),
     });
     app
 }
 
 fn startup(app: &gtk::Application) {
-    gio::resources_register_include!("tilix-rs.gresource")
-        .expect("the resources are part of the program");
     load_css();
+    gtk::Window::set_default_icon_name(settings::APP_ID);
     app.add_action_entries([
         gio::ActionEntry::builder("new-window")
             .activate(|app: &gtk::Application, _, _| {
@@ -237,6 +264,45 @@ fn open(app: &gtk::Application, options: &Options) {
     window.reveal();
 }
 
+/// Runs the action of a shortcut, in the terminal the launch comes from or else in
+/// the active one. The options apply to terminals that this opens.
+fn run_action(app: &gtk::Application, options: &Options, key: &str) -> Result<(), String> {
+    let known = actions::ACTIONS.iter().find(|action| action.key == key);
+    let name = known
+        .map(actions::ActionDef::detailed_name)
+        .ok_or_else(|| format!("There is no action '{key}'"))?;
+    let pane = options.terminal.as_deref().and_then(find_pane);
+    let window = pane
+        .as_ref()
+        .and_then(|pane| pane.session()?.window())
+        .or_else(|| active_window(app));
+    match (key, &window) {
+        ("app-new-window", _) | ("app-new-session", None) => {
+            open_window(app, options);
+            return Ok(());
+        }
+        ("app-new-session", Some(window)) => window.open_session(options),
+        ("session-add-right", Some(window)) => window.open_split(options, Side::Right),
+        ("session-add-down", Some(window)) => window.open_split(options, Side::Down),
+        _ => {
+            if let Some(app_action) = name.strip_prefix("app.") {
+                app.activate_action(app_action, None);
+            } else {
+                let pane = pane.or_else(|| window.as_ref()?.active_pane());
+                let pane = pane.ok_or("You can only use the action parameter within Tilix-rs")?;
+                pane.activate_action(&name, None)
+                    .map_err(|_| format!("Could not find action '{key}'"))?;
+            }
+        }
+    }
+    if options.focus_window
+        && let Some(window) = window
+    {
+        window.reveal();
+    }
+    Ok(())
+}
+
 fn open_window(app: &gtk::Application, options: &Options) {
     let window = Window::new(app, options);
     window.reveal();
@@ -257,6 +323,7 @@ fn open_window(app: &gtk::Application, options: &Options) {
 fn show_about(app: &gtk::Application) {
     let dialog = gtk::AboutDialog::builder()
         .program_name("Tilix-rs")
+        .logo_icon_name(settings::APP_ID)
         .version(env!("CARGO_PKG_VERSION"))
         .comments("A tiling terminal emulator. Port of Tilix to Rust and GTK 4.")
         .copyright("Based on Tilix, Copyright © 2020 Gerald Nunn")

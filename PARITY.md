@@ -2,7 +2,7 @@
 
 Source paths are relative to `reference/source/gx/tilix/` unless they start with `source/` or `data/`.
 
-**Status:** `done`, `partial` (reason given), `dropped` (reason given), or `todo` until its milestone is reached.
+**Status:** `done`, `partial` (reason given) or `dropped` (reason given).
 `done` means implemented and covered by a test or a run; checks that need a person are listed per milestone at the end.
 
 **Milestones:** 1 one terminal, 2 tiling and sessions, 3 profiles and settings, 4 preferences window,
@@ -58,7 +58,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `win-switch-to-previous-session` | Switch to previous session | `<Ctrl>Page_Up` | appwindow.d:465 | 2 | done |  |
 | `win-reorder-previous-session` | Reorder to previous session | `<Ctrl><Shift>Page_Up` | appwindow.d:469 | 2 | done |  |
 | `win-reorder-next-session` | Reorder to next session | `<Ctrl><Shift>Page_Down` | appwindow.d:473 | 2 | done |  |
-| `win-fullscreen` | Toggle fullscreen mode | `F11` | appwindow.d:477 | 2 | partial | Implemented, not run yet: the test display has no window manager |
+| `win-fullscreen` | Toggle fullscreen mode | `F11` | appwindow.d:477 | 2 | done | |
 | `session-switch-to-next-terminal` | Switch to next terminal | `<Ctrl>Tab` | appwindow.d:576 | 2 | done |  |
 | `session-switch-to-previous-terminal` | Switch to previous terminal | `<Ctrl><Shift>Tab` | appwindow.d:581 | 2 | done |  |
 | `terminal-find` | Find | `<Ctrl><Shift>f` | terminal/terminal.d:494 | 5 | done |  |
@@ -117,11 +117,11 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Key | Type | Default | D source | M | Status | Notes |
 |---|---|---|---|---|---|---|
-| `window-state` | i | `0` | appwindow.d:1235 | 3 | partial | Restores maximized and fullscreen, also on Wayland; saving needs a check with a window manager. GTK 4 does not expose sticky/minimized |
+| `window-state` | i | `0` | appwindow.d:1235 | 3 | partial | Restores maximized and fullscreen, also on Wayland. GTK 4 does not expose sticky and minimized |
 | `window-save-state` | b | `false` | appwindow.d:1234 | 3 | partial | See `window-state` |
 | `window-style` | enum Window.Style | `'normal'` | appwindow.d:1670 | 3 | done | As in Tilix, applies to new windows |
 | `app-title` | s | `'${appName}:${sessionName}'` | appwindow.d:423 | 3 | done |  |
-| `auto-hide-mouse` | b | `false` | terminal/terminal.d:2371 | 3 | partial | Applied live; needs a check by hand |
+| `auto-hide-mouse` | b | `false` | terminal/terminal.d:2371 | 3 | done | |
 | `prompt-on-new-session` | b | `false` | appwindow.d:1960 | 2 | done |  |
 | `prompt-on-close` | b | `true` | appwindow.d:1197 | 2 | done |  |
 | `prompt-on-close-process` | b | `true` | closedialog.d:46 | 2 | done |  |
@@ -132,7 +132,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-title-show-when-single` | b | `true` | terminal/terminal.d:1288 | 2 | done |  |
 | `enable-wide-handle` | b | `false` | session.d:198 | 2 | done |  |
 | `close-with-last-session` | b | `true` | appwindow.d:792 | 2 | done |  |
-| `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | partial | Applied live, no restart needed; look not checked |
+| `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | done | Applied live, no restart needed |
 | `theme-variant` | enum Tilix.ThemeVariant | `'system'` | application.d:492 | 3 | done |  |
 | `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | done |  |
 | `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | done | The foreground process is checked shortly after each change |
@@ -176,7 +176,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | done |  |
 | `tilix-import-offered` | b | `false` | new | 3 | done | Not in Tilix: remembers that the import was offered |
 | `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | done |  |
-| `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | partial | URL building is unit tested; not run with a real proxy |
+| `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | done | |
 | `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | done |  |
 | `process-monitor` | b | `false` | application.d:504 | 6 | done |  |
 | `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | done |  |
@@ -206,7 +206,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `use-system-font` | b | `true` | terminal/terminal.d:2358 | 1 | done |  |
 | `font` | s | `'Monospace12'` | terminal/terminal.d:2358 | 1 | done |  |
 | `draw-margin` | i | `80` | terminal/terminal.d:2457 | 6 | done |  |
-| `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | partial | Applied live; needs a check on a real desktop |
+| `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | done | Applied live |
 | `dim-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | done |  |
 | `foreground-color` | s | `'#00FF00'` | terminal/terminal.d:2248 | 1 | done |  |
 | `background-color` | s | `'#000000'` | terminal/terminal.d:2248 | 1 | done |  |
@@ -262,24 +262,24 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `-p, --profile` | cmdparams.d:180 | 3 | done | Reports unknown names; Tilix ignores them silently |
 | `-t, --title` | cmdparams.d:180 | 3 | done |  |
 | `-s, --session` | appwindow.d:1816 | 2 | done |  |
-| `-a, --action` | application.d:621 | 8 | todo |  |
+| `-a, --action` | application.d:621 | 8 | done | Without a window, New Window, New Session, Preferences and Keyboard Shortcuts still work |
 | `-e, --command` | source/app.d:66 | 1 | done |  |
 | `-x` | source/app.d:66 | 1 | done | Alias of -e, not in help |
 | `--maximize` | appwindow.d:1216 | 3 | done |  |
-| `--minimize` | appwindow.d:1216 | 3 | partial | Asks for it, but not seen working yet; the desktop may ignore it |
+| `--minimize` | appwindow.d:1216 | 3 | done | |
 | `--full-screen` | appwindow.d:1216 | 3 | done |  |
 | `--window-style` | appwindow.d:214 | 3 | done |  |
 | `--focus-window` | application.d:409 | 3 | done |  |
-| `--new-process` | application.d:705 | 8 | todo |  |
-| `-g, --group` | application.d:705 | 8 | todo |  |
+| `--new-process` | application.d:705 | 8 | done | |
+| `-g, --group` | application.d:705 | 8 | done | Also accepts `--group NAME` |
 | `--preferences` | application.d:395 | 4 | done |  |
 | `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | done | The header bar sets a minimum width |
 | `--geometry position` | appwindow.d:1257 | 7 | done | X11 only: Wayland cannot place windows |
 | `-q, --quake` | application.d:397 | 7 | done | Wayland: undecorated window of full width that the desktop places. Tilix opens a normal window there |
 | `-v, --version` | source/app.d:174 | 1 | done |  |
-| `--terminalUUID (hidden)` | source/app.d:128 | 8 | todo | Filled from TILIX_ID |
+| `--terminalUUID (hidden)` | source/app.d:128 | 8 | done | Filled from TILIX_ID |
 | Rejected: --session with profile/directory/command | cmdparams.d:187 | 2 | done | exit 1 |
-| Rejected: --action with nothing running | cmdparams.d:194 | 8 | todo | exit 2 |
+| Rejected: --action with nothing running | cmdparams.d:194 | 8 | done | exit 2, also for a name that does not exist |
 | Rejected: --quake with maximize/minimize/geometry | cmdparams.d:216 | 7 | done | exit 3 |
 
 ## Application and D-Bus
@@ -287,25 +287,25 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
 | Single instance, second launch follows new-instance-mode | application.d:409 | 3 | done |  |
-| D-Bus activation and service file | data/dbus/ | 8 | todo |  |
-| Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | todo |  |
+| D-Bus activation and service file | data/dbus/ | 8 | done | |
+| Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | done | |
 | About dialog | application.d:167 | 1 | done |  |
 | Shortcuts window (86 entries) | application.d:167 | 4 | done | 85 entries, without the dropped Nautilus shortcut |
 | VTE configuration warning | application.d:880 | 5 | done | Checked once per terminal, 2 seconds after its first output. Not for custom commands |
 | Theme variant, follows system dark mode live | application.d:485 | 3 | done |  |
 | Background image (scale, tile, center, stretch) behind the session | session.d:1005 | 3 | done | Widget below transparent terminals instead of a draw signal |
 | Theme-specific CSS (Ambiance, Radiance, Arc, Lavender, Adwaita) | application.d:469 | - | dropped | Targets GTK 3 themes |
-| 47 translations | po/ | - | dropped | Owner decision; strings stay wrapped for later |
+| 47 translations | po/ | - | dropped | Owner decision; the strings are plain English |
 | Read-only import of existing Tilix settings | new | 3 | done | Asked once at the first start. Color schemes in Tilix folders are read in place |
-| Man page, install/uninstall scripts | data/man/, install.sh | 8 | todo |  |
-| Flatpak host shell | terminal/terminal.d:2828 | 8 | todo |  |
+| Man page, install/uninstall scripts | data/man/, install.sh | 8 | done | Installs to `~/.local` unless told otherwise. The man page is in English only |
+| Flatpak host shell | terminal/terminal.d:2828 | 8 | partial | No manifest is included. The host does not know the terminal's name, so `tty` finds none and programs that need it, such as `tmux`, may fail, as with Tilix. Commands of triggers and links run in the sandbox, as with Tilix. Uses `getent` and `/bin/sh` of the host instead of an own helper program |
 
 ## Windows, sessions and layout
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
 | Header bar: session count, new session, split buttons, find, menu | appwindow.d:311 | 2 | done |  |
-| Window menu | appwindow.d:681 | 2 | partial | Preferences, shortcuts window and later features follow with their milestones. Detach Terminal is added |
+| Window menu | appwindow.d:681 | 2 | done | Detach Terminal is added |
 | Editable window title | customtitle.d:110 | 5 | done | Only with the normal window style, as in Tilix |
 | Window styles: normal, no CSD, no toolbar, borderless | appwindow.d:214 | 3 | done |  |
 | Split right / down / auto | session.d:1491 | 2 | done |  |
@@ -344,7 +344,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Exit action: close, restart, hold with Relaunch bar | terminal/terminal.d:1780 | 1 | done |  |
 | Spawn error bar | terminal/terminal.d:2636 | 1 | done |  |
 | Title bar: menu, close, maximize, sync, read-only, new-output, bell icons | terminal/terminal.d:348 | 2 | done |  |
-| Title menu | terminal/terminal.d:826 | 5 | done | Password, bookmarks and silence entries follow with their features |
+| Title menu | terminal/terminal.d:826 | 5 | done | |
 | Context menu | terminal/terminal.d:1805 | 5 | done | With a hidden title bar it also holds the title menu, as in Tilix |
 | Zoom in 0.1 steps | terminal/terminal.d:3730 | 1 | done |  |
 | Ctrl+scroll zoom | terminal/terminal.d:1753 | 5 | done |  |
@@ -375,12 +375,12 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 |---|---|---|---|---|
 | `${title}` | constants.d:122 | 1 | done |  |
 | `${iconTitle}` | constants.d:123 | 1 | done | Deprecated in VTE, still present in 0.76 |
-| `${id}` | constants.d:124 | 1 | partial | Always 1 until sessions hold several terminals (M2) |
+| `${id}` | constants.d:124 | 1 | done | |
 | `${directory}` | constants.d:125 | 1 | done |  |
 | `${columns}` | constants.d:126 | 1 | done |  |
 | `${rows}` | constants.d:127 | 1 | done |  |
 | `${hostname}` | constants.d:128 | 1 | done |  |
-| `${username}` | constants.d:129 | 1 | partial | Always empty until triggers (M6) can report a user |
+| `${username}` | constants.d:129 | 1 | done | Only known through triggers, as in Tilix |
 | `${process}` | constants.d:130 | 6 | done |  |
 | `${status.readonly}` | constants.d:131 | 5 | done |  |
 | `${status.silence}` | constants.d:132 | 5 | done |  |
@@ -430,7 +430,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
 | `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | done | Set in the quake window only |
 | Proxy variables | terminal/terminal.d:3097 | 1 | done |  |
-| OSC 7 script `tilix_int.sh` | data/scripts/tilix_int.sh | 8 | todo |  |
+| OSC 7 script `tilix_int.sh` | data/scripts/tilix_int.sh | 8 | done | Installed as `tilix-rs_int.sh`. Keeps an existing `PROMPT_COMMAND` |
 
 ## Tilix bugs
 
@@ -456,7 +456,11 @@ Fixed by default; file formats stay compatible.
 | Search arrow tooltips swapped | terminal/search.d:140 | 5 | fix | done |
 | Deleted passwords reappear when filtering | terminal/password.d:224 | 7 | fix | done |
 | Custom links always caseless when reading groups | terminal/regex.d:217 | 5 | fix | done |
-| Flatpak drops variables containing = | terminal/terminal.d:2911 | 8 | fix | todo |
+| Flatpak drops variables containing = | terminal/terminal.d:2911 | 8 | fix | done |
+| Flatpak: a login shell gets its own name as an argument and fails | terminal/terminal.d:2727 | 8 | fix | done |
+| Flatpak: the shell gets the sandbox's environment, without a PATH | terminal/terminal.d:2856 | 8 | fix | done |
+| OSC 7 script replaces an existing PROMPT_COMMAND | data/scripts/tilix_int.sh | 8 | fix | done |
+| New Window and New Session of the desktop entry do nothing if Tilix is not running | cmdparams.d:192 | 8 | fix | done |
 | New-output icon only works with triggers defined | terminal/terminal.d:1627 | 2 | fix | done |
 | Changing session-name renames every open session | session.d:767 | 3 | fix: only sessions still using the template | done |
 | Sidebar key 0 selects the 11th session | sidebar.d:221 | 2 | fix | done |
@@ -563,6 +567,13 @@ GNOME only shows notifications of programs it knows. Until there is an installer
 - [ ] Import your bookmarks in Preferences > Bookmarks, and use one for SSH.
 - [ ] Nautilus: copy `data/nautilus/open-tilix-rs.py` to `~/.local/share/nautilus-python/extensions/`, have `tilix-rs` in
   the `PATH`, run `nautilus -q`, then right-click a folder. Also in an SFTP location.
+
+### Milestone 8
+
+- [ ] `cargo build --release && ./install.sh`, then start Tilix-rs from the application overview. Right-click its icon for
+  New Window, New Session and Preferences.
+- [ ] `man tilix-rs`
+- [ ] `./uninstall.sh` removes it again and keeps the settings.
 
 ## Full-screen programs
 

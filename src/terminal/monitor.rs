@@ -67,7 +67,7 @@ impl TerminalPane {
         };
         let running = process::foreground_pid(&pty, shell);
         if self.monitors_process() {
-            let name = process::active_name(&pty);
+            let name = process::active_name(&pty, shell);
             if name.is_some() && imp.process_name.replace(name.clone()) != name {
                 self.queue_title_update();
             }

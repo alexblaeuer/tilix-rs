@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 serde_json = "1"
-rustix = { version = "1", features = ["termios"] }
+rustix = { version = "1", features = ["pty", "termios"] }
 gio = { version = "0.22", features = ["v2_80"] }
 glib = "0.22"
 gdk4-x11 = "0.11"
