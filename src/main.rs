@@ -6,7 +6,9 @@
 
 mod actions;
 mod app;
+mod background;
 mod cli;
+mod import;
 mod profile;
 mod session;
 mod settings;

@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 use gio::prelude::*;
 use glib::{OptionArg, OptionFlags};
 
+use crate::profile;
+use crate::session::TerminalRecord;
+
 /// What one invocation asked for.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Options {
@@ -16,41 +19,133 @@ pub struct Options {
     pub command: Option<String>,
     /// Session files to open instead of a new session.
     pub sessions: Vec<PathBuf>,
+    /// UUID of the profile to use instead of the default one.
+    pub profile: Option<String>,
+    pub title: Option<String>,
+    pub window_style: Option<String>,
+    pub window_state: Option<WindowState>,
+    /// Columns and rows of the first terminal.
+    pub geometry: Option<(u32, u32)>,
+    pub focus_window: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WindowState {
+    Maximized,
+    Minimized,
+    Fullscreen,
+}
+
+impl Options {
+    /// The terminal these options ask for.
+    pub fn terminal(&self, default_profile: impl FnOnce() -> String) -> TerminalRecord {
+        let directory = self.working_directory.as_ref();
+        TerminalRecord {
+            profile: self.profile.clone().unwrap_or_else(default_profile),
+            directory: directory.map_or_else(String::new, |d| d.to_string_lossy().into()),
+            command: self.command.clone(),
+            title: self.title.clone(),
+            ..TerminalRecord::default()
+        }
+    }
 }
 
 pub fn add_options(app: &gtk::Application) {
-    app.add_main_option(
-        "working-directory",
-        glib::Char::from(b'w'),
-        OptionFlags::NONE,
-        OptionArg::String,
-        "Set the working directory of the terminal",
-        Some("DIRECTORY"),
-    );
-    app.add_main_option(
-        "session",
-        glib::Char::from(b's'),
-        OptionFlags::NONE,
-        OptionArg::StringArray,
-        "Open the specified session",
-        Some("SESSION_NAME"),
-    );
-    app.add_main_option(
-        "command",
-        glib::Char::from(b'e'),
-        OptionFlags::NONE,
-        OptionArg::String,
-        "Execute the parameter as a command",
-        Some("COMMAND"),
-    );
-    app.add_main_option(
-        "version",
-        glib::Char::from(b'v'),
-        OptionFlags::NONE,
-        OptionArg::None,
-        "Show the Tilix and dependent component versions",
-        None,
-    );
+    for (name, short, kind, description, value) in [
+        (
+            "working-directory",
+            'w',
+            OptionArg::String,
+            "Set the working directory of the terminal",
+            Some("DIRECTORY"),
+        ),
+        (
+            "profile",
+            'p',
+            OptionArg::String,
+            "Set the starting profile",
+            Some("PROFILE_NAME"),
+        ),
+        (
+            "title",
+            't',
+            OptionArg::String,
+            "Set the title of the new terminal",
+            Some("TITLE"),
+        ),
+        (
+            "session",
+            's',
+            OptionArg::StringArray,
+            "Open the specified session",
+            Some("SESSION_NAME"),
+        ),
+        (
+            "command",
+            'e',
+            OptionArg::String,
+            "Execute the parameter as a command",
+            Some("COMMAND"),
+        ),
+        (
+            "maximize",
+            '\0',
+            OptionArg::None,
+            "Maximize the terminal window",
+            None,
+        ),
+        (
+            "minimize",
+            '\0',
+            OptionArg::None,
+            "Minimize the terminal window",
+            None,
+        ),
+        (
+            "full-screen",
+            '\0',
+            OptionArg::None,
+            "Full-screen the terminal window",
+            None,
+        ),
+        (
+            "window-style",
+            '\0',
+            OptionArg::String,
+            "Override the preferred window style to use, one of: normal,disable-csd,disable-csd-hide-toolbar,borderless",
+            Some("WINDOW_STYLE"),
+        ),
+        (
+            "focus-window",
+            '\0',
+            OptionArg::None,
+            "Focus the existing window",
+            None,
+        ),
+        (
+            "geometry",
+            '\0',
+            OptionArg::String,
+            "Set the window size; for example: 80x24 (COLSxROWS)",
+            Some("GEOMETRY"),
+        ),
+        (
+            "version",
+            'v',
+            OptionArg::None,
+            "Show the Tilix and dependent component versions",
+            None,
+        ),
+    ] {
+        app.add_main_option(
+            name,
+            glib::Char::from(short as u8),
+            OptionFlags::NONE,
+            kind,
+            description,
+            value,
+        );
+    }
 }
 
 /// Reads the options of a local or forwarded invocation. An explicit working
@@ -61,37 +156,86 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> 
     let cwd = command_line.cwd();
     let sessions = dict.lookup::<Vec<String>>("session").ok().flatten();
     let sessions = sessions.unwrap_or_default();
-    if !sessions.is_empty() && (dict.contains("working-directory") || dict.contains("command")) {
+    let text = |key: &str| {
+        let value = dict.lookup::<String>(key).ok().flatten();
+        value.filter(|v| !v.is_empty())
+    };
+    if !sessions.is_empty()
+        && ["profile", "working-directory", "command"]
+            .iter()
+            .any(|key| dict.contains(key))
+    {
         command_line.printerr_literal(
             "You cannot load a session and set a profile/working directory/execute command \
              option, please choose one or the other\n",
         );
         return Err(1);
     }
-    let requested = dict
-        .lookup::<String>("working-directory")
-        .ok()
-        .flatten()
-        .and_then(|path| {
-            let resolved = resolve_path(&path, cwd.as_deref());
-            if resolved.is_dir() {
-                Some(resolved)
-            } else {
-                command_line.printerr_literal(&format!(
-                    "Ignoring as '{}' is not a directory\n",
-                    resolved.display()
-                ));
-                None
-            }
-        });
+    // Tilix ignores a wrong name silently.
+    let profile = text("profile").and_then(|name| {
+        let uuid = profile::uuid_from_name(&name);
+        if uuid.is_none() {
+            command_line.printerr_literal(&format!("Ignoring as there is no profile '{name}'\n"));
+        }
+        uuid
+    });
+    let geometry = text("geometry").and_then(|value| {
+        let size = parse_geometry(&value);
+        if size.is_none() {
+            command_line.printerr_literal(&format!(
+                "Geometry string '{value}' is invalid and could not be parsed\n"
+            ));
+        }
+        size
+    });
+    let window_state = [
+        ("maximize", WindowState::Maximized),
+        ("minimize", WindowState::Minimized),
+        ("full-screen", WindowState::Fullscreen),
+    ];
+    let window_state = window_state.iter().find(|(key, _)| dict.contains(key));
+    let requested = text("working-directory").and_then(|path| {
+        let resolved = resolve_path(&path, cwd.as_deref());
+        if resolved.is_dir() {
+            Some(resolved)
+        } else {
+            command_line.printerr_literal(&format!(
+                "Ignoring as '{}' is not a directory\n",
+                resolved.display()
+            ));
+            None
+        }
+    });
     Ok(Options {
         sessions: sessions
             .iter()
             .map(|path| resolve_path(path, cwd.as_deref()))
             .collect(),
         working_directory: requested.or(cwd),
-        command: dict.lookup::<String>("command").ok().flatten(),
+        command: text("command"),
+        profile,
+        title: text("title"),
+        window_style: text("window-style"),
+        window_state: window_state.map(|(_, state)| *state),
+        geometry,
+        focus_window: dict.contains("focus-window"),
     })
+}
+
+/// Reads COLSxROWS, optionally followed by a position like +10-20. The position
+/// is not used: GTK 4 cannot place windows.
+fn parse_geometry(text: &str) -> Option<(u32, u32)> {
+    let (columns, rest) = text.split_once('x')?;
+    let end = rest.find(['+', '-']).unwrap_or(rest.len());
+    let (rows, position) = rest.split_at(end);
+    let valid = position.is_empty()
+        || position.split_inclusive(['+', '-']).skip(1).count() == 2
+            && position
+                .split(['+', '-'])
+                .skip(1)
+                .all(|n| n.parse::<u32>().is_ok());
+    let size = (columns.parse().ok()?, rows.parse().ok()?);
+    (valid && size.0 > 0 && size.1 > 0).then_some(size)
 }
 
 /// Everything after `-e` or `-x` is the command, which GOption cannot express.
@@ -204,6 +348,15 @@ mod tests {
         let parsed = glib::shell_parse_argv(&fold(&all)[2]).unwrap();
         let parsed: Vec<_> = parsed.iter().map(|s| s.to_str().unwrap()).collect();
         assert_eq!(parsed, args);
+    }
+
+    #[test]
+    fn geometry() {
+        assert_eq!(parse_geometry("80x24"), Some((80, 24)));
+        assert_eq!(parse_geometry("100x30+5-10"), Some((100, 30)));
+        for bad in ["", "80", "0x24", "80xa", "80x24+5", "80x24+5+", "80x24+a+b"] {
+            assert_eq!(parse_geometry(bad), None, "{bad}");
+        }
     }
 
     #[test]

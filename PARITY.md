@@ -84,7 +84,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-save` | Save terminal contents | `disabled` | terminal/terminal.d:734 | 5 | todo |  |
 | `terminal-insert-number` | Insert terminal number | `disabled` | terminal/terminal.d:700 | 5 | todo |  |
 | `terminal-insert-password` | Insert password | `disabled` | terminal/terminal.d:710 | 7 | todo |  |
-| `terminal-title-style` | Cycle title style | `disabled` | terminal/terminal.d:604 | 3 | todo |  |
+| `terminal-title-style` | Cycle title style | `disabled` | terminal/terminal.d:604 | 3 | done |  |
 | `terminal-select-bookmark` | Select bookmark | `<Ctrl><Shift>b` | terminal/terminal.d:769 | 7 | todo |  |
 | `terminal-add-bookmark` | Add bookmark | `disabled` | terminal/terminal.d:764 | 7 | todo |  |
 | `terminal-scroll-up` | Scroll up | `<Ctrl><Shift>Up` | terminal/terminal.d:774 | 1 | done |  |
@@ -108,7 +108,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `app.quit` | Quit, prompting once for all windows | application.d:167 | 2 | done |  |
 | `app.command` | Never registered in Tilix | application.d:738 | - | dropped | Dead code in Tilix |
 | `win.view-session-switcher` | Open sidebar as switcher | appwindow.d:145 | 2 | done |  |
-| `terminal.profile-select` | Switch profile; also target of each profile's own shortcut | terminal/terminal.d:453 | 3 | todo |  |
+| `terminal.profile-select` | Switch profile; also target of each profile's own shortcut | terminal/terminal.d:453 | 3 | done |  |
 | `terminal.encoding-select`, `terminal.encoding-preference` | Pick encoding / open Encoding page | terminal/terminal.d:472 | 5 | todo |  |
 | `terminal.copy-link`, `terminal.open-link` | Link under pointer | terminal/terminal.d:1805 | 5 | todo |  |
 | Fixed extra accelerators | Shift+Ctrl+Insert pastes, Shift+Insert pastes primary, always | application.d:828 | 1 | done |  |
@@ -117,29 +117,29 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Key | Type | Default | D source | M | Status | Notes |
 |---|---|---|---|---|---|---|
-| `window-state` | i | `0` | appwindow.d:1235 | 3 | todo | Maximized and fullscreen only; GTK 4 does not expose sticky/minimized |
-| `window-save-state` | b | `false` | appwindow.d:1234 | 3 | todo |  |
-| `window-style` | enum Window.Style | `'normal'` | appwindow.d:1670 | 3 | todo |  |
-| `app-title` | s | `'${appName}:${sessionName}'` | appwindow.d:423 | 3 | todo |  |
+| `window-state` | i | `0` | appwindow.d:1235 | 3 | partial | Restores maximized and fullscreen, also on Wayland; saving needs a check with a window manager. GTK 4 does not expose sticky/minimized |
+| `window-save-state` | b | `false` | appwindow.d:1234 | 3 | partial | See `window-state` |
+| `window-style` | enum Window.Style | `'normal'` | appwindow.d:1670 | 3 | done | As in Tilix, applies to new windows |
+| `app-title` | s | `'${appName}:${sessionName}'` | appwindow.d:423 | 3 | done |  |
 | `auto-hide-mouse` | b | `false` | terminal/terminal.d:2371 | 3 | partial | Applied live; needs a check by hand |
 | `prompt-on-new-session` | b | `false` | appwindow.d:1960 | 2 | done |  |
 | `prompt-on-close` | b | `true` | appwindow.d:1197 | 2 | done |  |
 | `prompt-on-close-process` | b | `true` | closedialog.d:46 | 2 | done |  |
 | `prompt-on-delete-profile` | b | `true` | prefeditor/prefdialog.d:366 | 4 | todo |  |
 | `session-name` | s | `'${title}'` | session.d:767 | 2 | done |  |
-| `enable-transparency` | b | `true` | appwindow.d:1706 | 3 | todo |  |
-| `terminal-title-style` | enum Tilix.Terminal.Title | `'normal'` | terminal/terminal.d:605 | 3 | partial | normal and none work; small follows in M3 |
+| `enable-transparency` | b | `true` | appwindow.d:1706 | 3 | done | Applied live, no restart needed |
+| `terminal-title-style` | enum Tilix.Terminal.Title | `'normal'` | terminal/terminal.d:605 | 3 | done |  |
 | `terminal-title-show-when-single` | b | `true` | terminal/terminal.d:1288 | 2 | done |  |
 | `enable-wide-handle` | b | `false` | session.d:198 | 2 | done |  |
 | `close-with-last-session` | b | `true` | appwindow.d:792 | 2 | done |  |
 | `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | partial | Applied live, no restart needed; look not checked |
-| `theme-variant` | enum Tilix.ThemeVariant | `'system'` | application.d:492 | 3 | todo |  |
-| `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | todo |  |
+| `theme-variant` | enum Tilix.ThemeVariant | `'system'` | application.d:492 | 3 | done |  |
+| `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | done |  |
 | `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | todo | Foreground process group polling replaces the patched VTE signal |
-| `menu-accelerator-enabled` | b | `false` | application.d:556 | 3 | todo | GTK setting removed; we bind F10 ourselves |
+| `menu-accelerator-enabled` | b | `false` | application.d:556 | 3 | done | GTK setting removed; we bind F10 ourselves. When off, F10 reaches the terminal |
 | `middle-click-close` | b | `false` | terminal/terminal.d:440 | 5 | todo |  |
 | `control-scroll-zoom` | b | `false` | terminal/terminal.d:2418 | 5 | todo |  |
-| `accelerators-enabled` | b | `true` | application.d:556 | 3 | todo | GTK setting removed; we clear our own accelerators |
+| `accelerators-enabled` | b | `true` | application.d:556 | 3 | done | GTK setting removed; we clear our own accelerators |
 | `unsafe-paste-alert` | b | `true` | terminal/terminal.d:1477 | 5 | todo |  |
 | `paste-strip-first-char` | b | `false` | terminal/terminal.d:1489 | 5 | todo |  |
 | `paste-strip-trailing-whitespace` | b | `false` | terminal/terminal.d:1468 | 5 | todo |  |
@@ -151,11 +151,11 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `always-use-regex-in-search` | b | `false` | terminal/search.d:216 | 5 | todo |  |
 | `search-default-wrap-around` | b | `true` | terminal/terminal.d:902 | 5 | todo |  |
 | `encodings` | as | `["UTF-8"]` | terminal/terminal.d:475 | 5 | todo |  |
-| `warn-vte-config-issue` | b | `true` | application.d:821 | 3 | todo |  |
+| `warn-vte-config-issue` | b | `true` | application.d:821 | 5 | todo | Moved to milestone 5, where the warning itself is |
 | `focus-follow-mouse` | b | `false` | terminal/terminal.d:1018 | 5 | todo |  |
-| `background-image` | s | `''` | application.d:332 | 3 | todo |  |
-| `background-image-mode` | enum Tilix.Background.Image.Mode | `'scale'` | appwindow.d:2032 | 3 | todo |  |
-| `background-image-scale` | enum Tilix.Background.Image.Scale | `'bilinear'` | appwindow.d:2047 | 3 | todo | GTK 4 has fewer filters: maps to nearest, linear, trilinear |
+| `background-image` | s | `''` | application.d:332 | 3 | done |  |
+| `background-image-mode` | enum Tilix.Background.Image.Mode | `'scale'` | appwindow.d:2032 | 3 | done |  |
+| `background-image-scale` | enum Tilix.Background.Image.Scale | `'bilinear'` | appwindow.d:2047 | 3 | partial | GTK 4 has fewer filters: maps to nearest, linear, trilinear |
 | `password-include-return` | b | `true` | terminal/password.d:236 | 7 | todo |  |
 | `bookmark-include-return` | b | `true` | terminal/terminal.d:1388 | 7 | todo |  |
 | `sidebar-on-right` | b | `false` | sidebar.d:277 | 2 | done |  |
@@ -174,6 +174,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `advanced-paste-replace-tabs` | b | `false` | terminal/advpaste.d:105 | 5 | todo |  |
 | `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | todo |  |
 | `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | todo |  |
+| `tilix-import-offered` | b | `false` | new | 3 | done | Not in Tilix: remembers that the import was offered |
 | `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | done |  |
 | `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | partial | URL building is unit tested; not run with a real proxy |
 | `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | todo |  |
@@ -189,8 +190,8 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Key | Type | Default | D source | M | Status | Notes |
 |---|---|---|---|---|---|---|
-| `visible-name` | s | `'Unnamed'` | shortcuts.d:61 | 3 | todo |  |
-| `shortcut` | s | `'disabled'` | application.d:537 | 3 | todo |  |
+| `visible-name` | s | `'Unnamed'` | shortcuts.d:61 | 3 | done |  |
+| `shortcut` | s | `'disabled'` | application.d:537 | 3 | done |  |
 | `default-size-columns` | i | `80` | terminal/terminal.d:3826 | 1 | done |  |
 | `default-size-rows` | i | `24` | terminal/terminal.d:3827 | 1 | done |  |
 | `cell-height-scale` | d | `1.0` | terminal/terminal.d:2447 | 1 | done |  |
@@ -206,7 +207,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `font` | s | `'Monospace12'` | terminal/terminal.d:2358 | 1 | done |  |
 | `draw-margin` | i | `80` | terminal/terminal.d:2457 | 6 | todo |  |
 | `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | partial | Applied live; needs a check on a real desktop |
-| `dim-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | todo |  |
+| `dim-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | done |  |
 | `foreground-color` | s | `'#00FF00'` | terminal/terminal.d:2248 | 1 | done |  |
 | `background-color` | s | `'#000000'` | terminal/terminal.d:2248 | 1 | done |  |
 | `cursor-colors-set` | b | `false` | terminal/terminal.d:2306 | 1 | done |  |
@@ -250,7 +251,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Key | Type | Default | D source | M | Status | Notes |
 |---|---|---|---|---|---|---|
-| `list` | as | `[]` | preferences.d:162 | 3 | todo |  |
+| `list` | as | `[]` | preferences.d:162 | 3 | done |  |
 | `default` | s | `''` | preferences.d:161 | 1 | done |  |
 
 ## Command line
@@ -258,21 +259,21 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
 | `-w, --working-directory` | cmdparams.d:114 | 1 | done |  |
-| `-p, --profile` | cmdparams.d:180 | 3 | todo |  |
-| `-t, --title` | cmdparams.d:180 | 3 | todo |  |
+| `-p, --profile` | cmdparams.d:180 | 3 | done | Reports unknown names; Tilix ignores them silently |
+| `-t, --title` | cmdparams.d:180 | 3 | done |  |
 | `-s, --session` | appwindow.d:1816 | 2 | done |  |
 | `-a, --action` | application.d:621 | 8 | todo |  |
 | `-e, --command` | source/app.d:66 | 1 | done |  |
 | `-x` | source/app.d:66 | 1 | done | Alias of -e, not in help |
-| `--maximize` | appwindow.d:1216 | 3 | todo |  |
-| `--minimize` | appwindow.d:1216 | 3 | todo | A request the compositor may ignore |
-| `--full-screen` | appwindow.d:1216 | 3 | todo |  |
-| `--window-style` | appwindow.d:214 | 3 | todo |  |
-| `--focus-window` | application.d:409 | 3 | todo |  |
+| `--maximize` | appwindow.d:1216 | 3 | done |  |
+| `--minimize` | appwindow.d:1216 | 3 | partial | Asks for it, but not seen working yet; the desktop may ignore it |
+| `--full-screen` | appwindow.d:1216 | 3 | done |  |
+| `--window-style` | appwindow.d:214 | 3 | done |  |
+| `--focus-window` | application.d:409 | 3 | done |  |
 | `--new-process` | application.d:705 | 8 | todo |  |
 | `-g, --group` | application.d:705 | 8 | todo |  |
 | `--preferences` | application.d:395 | 4 | todo |  |
-| `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | todo |  |
+| `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | done | The header bar sets a minimum width |
 | `--geometry position` | appwindow.d:1257 | 7 | todo | X11 only: GTK 4 and Wayland cannot place windows |
 | `-q, --quake` | application.d:397 | 7 | todo | Wayland: undecorated window placed by the compositor |
 | `-v, --version` | source/app.d:174 | 1 | done |  |
@@ -285,17 +286,17 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Single instance, second launch follows new-instance-mode | application.d:409 | 3 | todo |  |
+| Single instance, second launch follows new-instance-mode | application.d:409 | 3 | done |  |
 | D-Bus activation and service file | data/dbus/ | 8 | todo |  |
 | Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | todo |  |
 | About dialog | application.d:167 | 1 | done |  |
 | Shortcuts window (86 entries) | application.d:167 | 4 | todo |  |
 | VTE configuration warning | application.d:880 | 5 | todo |  |
-| Theme variant, follows system dark mode live | application.d:485 | 3 | todo |  |
-| Background image (scale, tile, center, stretch) behind the session | session.d:1005 | 3 | todo | Widget below transparent terminals instead of a draw signal |
+| Theme variant, follows system dark mode live | application.d:485 | 3 | done |  |
+| Background image (scale, tile, center, stretch) behind the session | session.d:1005 | 3 | done | Widget below transparent terminals instead of a draw signal |
 | Theme-specific CSS (Ambiance, Radiance, Arc, Lavender, Adwaita) | application.d:469 | - | dropped | Targets GTK 3 themes |
 | 47 translations | po/ | - | dropped | Owner decision; strings stay wrapped for later |
-| Read-only import of existing Tilix settings | new | 3 | todo | Not in Tilix |
+| Read-only import of existing Tilix settings | new | 3 | done | Asked once at the first start. Color schemes in Tilix folders are read in place |
 | Man page, install/uninstall scripts | data/man/, install.sh | 8 | todo |  |
 | Flatpak host shell | terminal/terminal.d:2828 | 8 | todo |  |
 
@@ -306,7 +307,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Header bar: session count, new session, split buttons, find, menu | appwindow.d:311 | 2 | partial | Find button follows in milestone 5 |
 | Window menu | appwindow.d:681 | 2 | partial | Preferences, shortcuts window and later features follow with their milestones. Detach Terminal is added |
 | Editable window title | customtitle.d:110 | 5 | todo |  |
-| Window styles: normal, no CSD, no toolbar, borderless | appwindow.d:214 | 3 | todo |  |
+| Window styles: normal, no CSD, no toolbar, borderless | appwindow.d:214 | 3 | done |  |
 | Split right / down / auto | session.d:1491 | 2 | done |  |
 | Panes keep ratio on window resize | session.d:1631 | 2 | done | Custom ratio-based split widget |
 | Double-click handle evens out panes | session.d:200 | 2 | done |  |
@@ -358,7 +359,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Read-only, save output, reset, insert number | terminal/terminal.d:492 | 5 | todo |  |
 | Layout options dialog | terminal/layout.d | 5 | todo |  |
 | Show file browser | terminal/terminal.d:665 | 5 | todo |  |
-| Unfocused dimming | terminal/terminal.d:2189 | 3 | todo |  |
+| Unfocused dimming | terminal/terminal.d:2189 | 3 | done |  |
 | Badges | terminal/terminal.d:3478 | 6 | todo |  |
 | Margin line | terminal/terminal.d:3504 | 6 | todo |  |
 | Triggers: UpdateState, ExecuteCommand, SendNotification, UpdateTitle, PlayBell, SendText, InsertPassword, UpdateBadge, RunProcess | terminal/terminal.d:1590 | 6 | todo | Full-screen programs detected heuristically |
@@ -423,7 +424,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
 | Session JSON, both directions | session.d:830 | 2 | done |  |
-| Color scheme JSON | colorschemes.d:172 | 3 | todo |  |
+| Color scheme JSON | colorschemes.d:172 | 3 | partial | Reading, writing and matching are tested. Choosing a scheme comes with the profile editor in milestone 4 |
 | bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
 | Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | todo |  |
 | `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
@@ -439,7 +440,7 @@ Fixed by default; file formats stay compatible.
 |---|---|---|---|---|
 | Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands | todo |
 | Rejected option combinations still open a window | cmdparams.d:208 | 2 | fix | done |
-| Scheme matching compares fg/bg only when theme colors are on | colorschemes.d:106 | 3 | fix | todo |
+| Scheme matching compares fg/bg only when theme colors are on | colorschemes.d:106 | 3 | fix | done |
 | New bookmarks always saved as SSH | bookmark/bmeditor.d:455 | 7 | fix | todo |
 | Bookmarks saved only at exit | application.d:547 | 7 | fix | todo |
 | Tab close button skips the process prompt | appwindow.d:755 | 2 | fix | done |
@@ -457,7 +458,7 @@ Fixed by default; file formats stay compatible.
 | Custom links always caseless when reading groups | terminal/regex.d:217 | 5 | fix | todo |
 | Flatpak drops variables containing = | terminal/terminal.d:2911 | 8 | fix | todo |
 | New-output icon only works with triggers defined | terminal/terminal.d:1627 | 2 | fix | done |
-| Changing session-name renames every open session | session.d:767 | 3 | fix: only sessions still using the template | todo |
+| Changing session-name renames every open session | session.d:767 | 3 | fix: only sessions still using the template | done |
 | Sidebar key 0 selects the 11th session | sidebar.d:221 | 2 | fix | done |
 | Sidebar and page order differ after dragging down | sidebar.d:139 | 2 | fix | done |
 | Overwrite check runs before .json is added | appwindow.d:1564 | 2 | fix | done |
@@ -501,3 +502,14 @@ Automated runs used a virtual X11 display without a window manager or compositor
 - [ ] Focus: after closing a dialog or the sidebar, typing goes to the terminal.
 - [ ] Shortcuts that GNOME may take first: Ctrl+Alt+D, Ctrl+Alt+arrow keys.
 - [ ] Wayland login: repeat drag and drop, detaching and resizing with the mouse.
+
+### Milestone 3
+
+- [ ] Import: the first start offers your Tilix settings. Afterwards both apps look alike, and Tilix still has its own settings.
+- [ ] Transparency with a background image, and with `enable-transparency` off.
+- [ ] Dark mode: switch it in the system settings while the app is open.
+- [ ] Dimming: set `dim-transparency-percent` to 30 in a profile and move between terminals.
+- [ ] `--maximize`, `--full-screen` and `--minimize`. With `window-save-state` on, a maximized window opens maximized again.
+- [ ] Window styles: `--window-style` with `disable-csd`, `disable-csd-hide-toolbar` and `borderless`.
+- [ ] Second launch with each `new-instance-mode`: the window comes to the front.
+- [ ] Wayland login: window styles and window state.

@@ -4,6 +4,11 @@ window.tilix-window {
     background: none;
 }
 
+/* With `enable-transparency` off. */
+window.tilix-window.opaque {
+    background-color: @theme_bg_color;
+}
+
 .tilix-terminal-title,
 .tilix-infobar {
     background-color: @theme_bg_color;
@@ -30,7 +35,18 @@ window.tilix-window {
 
 .tilix-terminal-title button {
     padding: 0 4px;
-    min-height: 20px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+.tilix-terminal-title.compact {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.tilix-terminal-title.compact button {
+    padding: 0;
+    min-height: 16px;
     min-width: 20px;
 }
 

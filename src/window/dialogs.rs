@@ -263,6 +263,27 @@ fn name_entry(text: &str) -> gtk::Entry {
         .build()
 }
 
+/// Offers to copy the settings of an installed Tilix.
+pub fn offer_import(parent: &Window, answered: impl Fn(bool) + 'static) {
+    let alert = gtk::AlertDialog::builder()
+        .modal(true)
+        .message("Import settings from Tilix?")
+        .detail(
+            "Copies the preferences, shortcuts and profiles you changed in Tilix. \
+             Tilix keeps its own settings. This question appears only once.",
+        )
+        .buttons(["Don't Import", "Import"])
+        .cancel_button(0)
+        .default_button(1)
+        .build();
+    alert.choose(Some(parent), gio::Cancellable::NONE, move |answer| {
+        // An error means the window went away; the next start asks again.
+        if let Ok(button) = answer {
+            answered(button == 1);
+        }
+    });
+}
+
 pub fn error(parent: Option<&Window>, title: &str, detail: &str) {
     glib::g_warning!("tilix-rs", "{title}: {detail}");
     let alert = gtk::AlertDialog::builder()

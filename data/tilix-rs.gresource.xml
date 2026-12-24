@@ -4,5 +4,14 @@
   <gresource prefix="/io/github/alexblaeuer/TilixRs">
     <file>icons/scalable/actions/tilix-add-horizontal-symbolic.svg</file>
     <file>icons/scalable/actions/tilix-add-vertical-symbolic.svg</file>
+    <file>schemes/base16-twilight-dark.json</file>
+    <file>schemes/linux.json</file>
+    <file>schemes/material.json</file>
+    <file>schemes/monokai.json</file>
+    <file>schemes/orchis.json</file>
+    <file>schemes/solarized-dark.json</file>
+    <file>schemes/solarized-light.json</file>
+    <file>schemes/tango.json</file>
+    <file>schemes/yaru.json</file>
   </gresource>
 </gresources>

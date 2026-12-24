@@ -4,6 +4,8 @@
  */
 //! Profiles. Creating, cloning and deleting them follows in milestone 4.
 
+pub mod scheme;
+
 use gio::prelude::*;
 
 use crate::settings;
@@ -30,6 +32,10 @@ pub fn all() -> Vec<Profile> {
 pub fn exists(uuid: &str) -> bool {
     let uuids = settings::profile_list().strv("list");
     uuids.iter().any(|u| u == uuid)
+}
+
+pub fn uuid_from_name(name: &str) -> Option<String> {
+    all().into_iter().find(|p| p.name == name).map(|p| p.uuid)
 }
 
 /// The built-in profile is called "Default" until someone renames it.

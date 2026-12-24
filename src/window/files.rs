@@ -32,10 +32,7 @@ impl Window {
             Ok(record) => {
                 if let Some((width, height)) = record.size.filter(|_| new_window) {
                     // The file has the size without the header bar.
-                    let header = self
-                        .titlebar()
-                        .map_or(0, |bar| bar.measure(gtk::Orientation::Vertical, -1).1);
-                    self.set_default_size(width, height + header);
+                    self.set_default_size(width, height + self.header_height());
                 }
                 self.add_session(&Session::from_record(record, path));
                 self.remember_file(path, true);

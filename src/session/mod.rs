@@ -25,7 +25,7 @@ pub use layout::{Rect, Side};
 use crate::terminal::TerminalPane;
 use crate::window::Window;
 use crate::window::dialogs::{self, ProcessTree};
-use crate::{app, profile, settings, title};
+use crate::{app, background, profile, settings, title};
 
 const RESIZE_STEP: i32 = 10;
 /// Space between panes.
@@ -117,6 +117,17 @@ mod imp {
             }
         }
 
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            let session = self.obj();
+            background::draw(
+                snapshot,
+                session.global(),
+                session.width(),
+                session.height(),
+            );
+            self.parent_snapshot(snapshot);
+        }
+
         fn grab_focus(&self) -> bool {
             let pane = self.obj().active_pane();
             pane.is_some_and(|pane| pane.grab_focus())
@@ -150,6 +161,16 @@ impl Session {
                         session.rebuild_handles();
                         session.title_changed();
                     }
+                ),
+            );
+        }
+        for key in background::KEYS {
+            global.connect_changed(
+                Some(key),
+                glib::clone!(
+                    #[weak]
+                    session,
+                    move |_, _| session.queue_draw()
                 ),
             );
         }
@@ -418,12 +439,13 @@ impl Session {
         if orientation == Orientation::Horizontal {
             line.set_size_request(self.gap(), -1);
             line.set_halign(gtk::Align::Center);
-            line.set_hexpand(true);
         } else {
             line.set_size_request(-1, self.gap());
             line.set_valign(gtk::Align::Center);
-            line.set_vexpand(true);
         }
+        // Along the split to its full length, across it to find the centre.
+        line.set_hexpand(true);
+        line.set_vexpand(true);
         let handle = gtk::Box::new(across, 0);
         handle.append(&line);
         handle.set_cursor_from_name(Some(cursor));
@@ -608,11 +630,23 @@ impl Session {
             return;
         };
         let pane = TerminalPane::new(&TerminalRecord {
-            profile: active.profile_uuid().to_owned(),
+            profile: active.profile_uuid(),
             directory: active.local_directory().to_string_lossy().into_owned(),
             ..TerminalRecord::default()
         });
         self.insert_pane(&pane, &active, side);
+    }
+
+    /// Adds a given terminal next to the active one, for another launch of the
+    /// app. A maximized one makes room, so that the launch is not lost.
+    pub fn split_with(&self, terminal: &TerminalRecord, side: Side) {
+        let maximized = self.imp().maximized.borrow().clone();
+        if let Some(maximized) = maximized {
+            self.toggle_maximized(&maximized);
+        }
+        if let Some(active) = self.active_pane() {
+            self.insert_pane(&TerminalPane::new(terminal), &active, side);
+        }
     }
 
     pub fn split_auto(&self) {

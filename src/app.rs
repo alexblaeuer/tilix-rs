@@ -7,10 +7,10 @@
 use gtk::prelude::*;
 
 use crate::cli::{self, Options};
-use crate::session::Session;
+use crate::session::{Session, Side};
 use crate::terminal::TerminalPane;
 use crate::window::{Window, dialogs};
-use crate::{actions, settings};
+use crate::{actions, import, settings};
 
 pub fn new() -> gtk::Application {
     let app = gtk::Application::builder()
@@ -22,7 +22,7 @@ pub fn new() -> gtk::Application {
     app.connect_activate(|app| open_window(app, &Options::default()));
     app.connect_command_line(|app, command_line| match cli::parse(command_line) {
         Ok(options) => {
-            open_window(app, &options);
+            open(app, &options);
             glib::ExitCode::SUCCESS
         }
         Err(code) => glib::ExitCode::from(code),
@@ -59,18 +59,40 @@ fn startup(app: &gtk::Application) {
             .build(),
     ]);
 
-    let keybindings = settings::keybindings();
-    actions::apply_shortcuts(app, &keybindings);
-    // The closure keeps the settings object alive, which change signals need.
-    let keep = keybindings.clone();
-    keybindings.connect_changed(
-        None,
-        glib::clone!(
-            #[weak]
-            app,
-            move |_, _| actions::apply_shortcuts(&app, &keep)
-        ),
-    );
+    actions::watch_shortcuts(app);
+    watch_theme();
+}
+
+/// Follows the theme setting, and the desktop's dark mode where that applies.
+fn watch_theme() {
+    let global = settings::global();
+    let desktop = settings::foreign("org.gnome.desktop.interface");
+    apply_theme(&global, desktop.as_ref());
+    // The closures keep both settings objects alive, which signals need.
+    let keep = (global.clone(), desktop.clone());
+    global.connect_changed(Some("theme-variant"), move |_, _| {
+        apply_theme(&keep.0, keep.1.as_ref());
+    });
+    if let Some(desktop) = desktop {
+        desktop.connect_changed(Some("color-scheme"), move |desktop, _| {
+            apply_theme(&global, Some(desktop));
+        });
+    }
+}
+
+fn apply_theme(global: &gio::Settings, desktop: Option<&gio::Settings>) {
+    let Some(gtk_settings) = gtk::Settings::default() else {
+        return;
+    };
+    let dark = match global.string("theme-variant").as_str() {
+        "dark" => Some(true),
+        "light" => Some(false),
+        _ => desktop.map(|d| d.string("color-scheme") == "prefer-dark"),
+    };
+    match dark {
+        Some(dark) => gtk_settings.set_gtk_application_prefer_dark_theme(dark),
+        None => gtk_settings.reset_property("gtk-application-prefer-dark-theme"),
+    }
 }
 
 fn load_css() {
@@ -126,8 +148,51 @@ fn quit(app: &gtk::Application) {
     }
 }
 
+/// Handles a launch. If there is a window already, the settings decide where the
+/// new terminal goes.
+fn open(app: &gtk::Application, options: &Options) {
+    let Some(window) = active_window(app) else {
+        return open_window(app, options);
+    };
+    let mode = if options.focus_window {
+        "focus-window".into()
+    } else {
+        settings::global().string("new-instance-mode")
+    };
+    let side = match mode.as_str() {
+        "split-right" => Some(Side::Right),
+        "split-down" => Some(Side::Down),
+        _ => None,
+    };
+    match (mode.as_str(), side) {
+        ("new-session" | "focus-window", _) if !options.sessions.is_empty() => {
+            for file in &options.sessions {
+                window.load_session(file);
+            }
+        }
+        ("focus-window", _) => window.focus_terminal(),
+        ("new-session", _) => window.open_session(options),
+        (_, Some(side)) if options.sessions.is_empty() => window.open_split(options, side),
+        _ => return open_window(app, options),
+    }
+    window.present();
+}
+
 fn open_window(app: &gtk::Application, options: &Options) {
-    Window::new(app, options).present();
+    let window = Window::new(app, options);
+    window.present();
+    let global = settings::global();
+    // Checked for the first window only: later ones may open during the question.
+    if windows().len() == 1 && !global.boolean("tilix-import-offered") && import::available() {
+        dialogs::offer_import(&window, move |accepted| {
+            if accepted {
+                import::run();
+            }
+            if let Err(error) = global.set_boolean("tilix-import-offered", true) {
+                glib::g_warning!("tilix-rs", "Could not save the import choice: {error}");
+            }
+        });
+    }
 }
 
 fn show_about(app: &gtk::Application) {

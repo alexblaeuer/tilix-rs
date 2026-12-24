@@ -19,13 +19,22 @@ use gtk::subclass::prelude::*;
 use self::dialogs::ProcessTree;
 use self::sidebar::Sidebar;
 use self::tab_label::TabLabel;
-use crate::cli::Options;
+use crate::cli::{Options, WindowState};
 use crate::session::{Session, Side, TerminalRecord};
 use crate::terminal::{TerminalPane, dnd};
 use crate::{profile, settings, thumbnail, title};
 
 const APP_NAME: &str = "Tilix-rs";
 const THUMBNAIL_SCALE: f32 = 0.25;
+/// Values of `window-state`, which are the flags of GdkWindowState in GTK 3.
+const STATE_MAXIMIZED: i32 = 1 << 2;
+const STATE_FULLSCREEN: i32 = 1 << 4;
+const WINDOW_STYLES: [&str; 4] = [
+    "normal",
+    "disable-csd",
+    "disable-csd-hide-toolbar",
+    "borderless",
+];
 
 type SessionHandler = Box<dyn Fn(&Window, &Session)>;
 
@@ -40,6 +49,8 @@ mod imp {
         pub session_label: gtk::Label,
         pub session_actions: gio::SimpleActionGroup,
         pub global: OnceCell<gio::Settings>,
+        pub header: OnceCell<gtk::HeaderBar>,
+        pub menu_button: gtk::MenuButton,
         pub update_pending: Cell<bool>,
         /// Set once the user agreed to close, so that nothing asks again.
         pub close_confirmed: Cell<bool>,
@@ -77,34 +88,71 @@ glib::wrapper! {
 
 impl Window {
     /// A window without sessions. The caller has to add one.
-    fn empty(app: &gtk::Application) -> Self {
+    fn empty(app: &gtk::Application, style: Option<&str>) -> Self {
         let window: Self = glib::Object::builder().property("application", app).build();
         window.add_css_class("tilix-window");
+        // GTK would take F10 even without a menu bar. It belongs to the terminal,
+        // unless `menu-accelerator-enabled` gives it to our menu.
+        window.set_handle_menubar_accel(false);
         let _ = window.imp().global.set(settings::global());
-        window.build_ui();
+        window.build_ui(style);
         window.add_actions();
         window.watch_settings();
         window
     }
 
     pub fn new(app: &gtk::Application, options: &Options) -> Self {
-        let window = Self::empty(app);
+        let window = Self::empty(app, options.window_style.as_deref());
         for file in &options.sessions {
             window.load_session(file);
         }
         if window.sessions().is_empty() {
-            let directory = options.working_directory.as_ref();
-            window.add_session(&Session::new(
-                None,
-                &TerminalRecord {
-                    profile: profile::default_uuid(),
-                    directory: directory.map_or_else(String::new, |d| d.to_string_lossy().into()),
-                    command: options.command.clone(),
-                    ..TerminalRecord::default()
-                },
-            ));
+            let session = Session::new(None, &options.terminal(profile::default_uuid));
+            if let (Some((columns, rows)), Some(pane)) = (options.geometry, session.active_pane()) {
+                pane.set_grid_size(columns.into(), rows.into());
+            }
+            window.add_session(&session);
         }
+        window.set_initial_state(options);
         window
+    }
+
+    fn set_initial_state(&self, options: &Options) {
+        let global = self.global();
+        let state = if options.geometry.is_none() && global.boolean("window-save-state") {
+            global.int("window-state")
+        } else {
+            0
+        };
+        let saved = if state & STATE_MAXIMIZED != 0 {
+            Some(WindowState::Maximized)
+        } else if state & STATE_FULLSCREEN != 0 {
+            Some(WindowState::Fullscreen)
+        } else {
+            None
+        };
+        match options.window_state.or(saved) {
+            Some(WindowState::Maximized) => self.maximize(),
+            Some(WindowState::Minimized) => self.minimize(),
+            Some(WindowState::Fullscreen) => self.fullscreen(),
+            None => {}
+        }
+    }
+
+    fn save_state(&self) {
+        if !self.is_mapped() || !self.global().boolean("window-save-state") {
+            return;
+        }
+        let mut state = 0;
+        if self.is_maximized() {
+            state |= STATE_MAXIMIZED;
+        }
+        if self.is_fullscreen() {
+            state |= STATE_FULLSCREEN;
+        }
+        if let Err(error) = self.global().set_int("window-state", state) {
+            glib::g_warning!("tilix-rs", "Could not save the window state: {error}");
+        }
     }
 
     fn global(&self) -> &gio::Settings {
@@ -117,9 +165,9 @@ impl Window {
 
     // Construction
 
-    fn build_ui(&self) {
+    fn build_ui(&self, style: Option<&str>) {
         let imp = self.imp();
-        self.set_titlebar(Some(&self.header_bar()));
+        let header = self.header_bar();
 
         let notebook = &imp.notebook;
         notebook.set_scrollable(true);
@@ -162,7 +210,8 @@ impl Window {
         let overlay = gtk::Overlay::new();
         overlay.set_child(Some(notebook));
         overlay.add_overlay(&sidebar);
-        self.set_child(Some(&overlay));
+        self.apply_style(style, &header, &overlay);
+        let _ = imp.header.set(header);
         let _ = imp.sidebar.set(sidebar);
 
         // Takes what is dropped beside the terminals. Without this it would count
@@ -181,6 +230,41 @@ impl Window {
             }
         ));
         self.add_controller(target);
+    }
+
+    /// Puts the header bar in its place. As in Tilix the style of a window does
+    /// not change while it is open.
+    fn apply_style(&self, style: Option<&str>, header: &gtk::HeaderBar, content: &gtk::Overlay) {
+        let style = style.filter(|name| {
+            let known = WINDOW_STYLES.contains(name);
+            if !known {
+                glib::g_warning!("tilix-rs", "'{name}' is not a window style");
+            }
+            known
+        });
+        let style = style.map_or_else(|| self.global().string("window-style"), Into::into);
+        if style == "normal" {
+            self.set_titlebar(Some(header));
+            self.set_child(Some(content));
+            return;
+        }
+        header.add_css_class("tilix-embedded-headerbar");
+        header.set_show_title_buttons(false);
+        // The title is in the frame that the desktop draws.
+        header.set_title_widget(Some(&gtk::Label::new(None)));
+        header.set_visible(style == "disable-csd");
+        self.set_decorated(style != "borderless");
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        content.set_vexpand(true);
+        column.append(header);
+        column.append(content);
+        self.set_child(Some(&column));
+    }
+
+    /// Height the header bar adds to that of a session.
+    fn header_height(&self) -> i32 {
+        let header = self.imp().header.get().filter(|h| h.get_visible());
+        header.map_or(0, |h| h.measure(gtk::Orientation::Vertical, -1).1)
     }
 
     fn header_bar(&self) -> gtk::HeaderBar {
@@ -246,12 +330,10 @@ impl Window {
             }
             menu.append_section(None, &items);
         }
-        let menu_button = gtk::MenuButton::builder()
-            .icon_name("open-menu-symbolic")
-            .tooltip_text("Menu")
-            .menu_model(&menu)
-            .focus_on_click(false)
-            .build();
+        imp.menu_button.set_icon_name("open-menu-symbolic");
+        imp.menu_button.set_tooltip_text(Some("Menu"));
+        imp.menu_button.set_menu_model(Some(&menu));
+        imp.menu_button.set_focus_on_click(false);
 
         let header = gtk::HeaderBar::new();
         header.pack_start(&sessions);
@@ -265,7 +347,7 @@ impl Window {
             "Add terminal down",
             "session.add-down",
         ));
-        header.pack_end(&menu_button);
+        header.pack_end(&imp.menu_button);
         header
     }
 
@@ -273,6 +355,7 @@ impl Window {
         let window = |name: &str, run: Box<dyn Fn(&Window)>| {
             self.add_action(&self.new_action(name, run));
         };
+        window("menu", Box::new(|w| w.imp().menu_button.popup()));
         window("view-session-switcher", Box::new(|w| w.open_sidebar()));
         window("switch-to-next-session", Box::new(|w| w.show_relative(1)));
         window(
@@ -384,12 +467,16 @@ impl Window {
                 #[weak(rename_to = window)]
                 self,
                 move |_, key| match key {
-                    "use-tabs" | "tab-position" | "sidebar-on-right" => window.apply_settings(),
+                    "use-tabs" | "tab-position" | "sidebar-on-right" | "enable-transparency" =>
+                        window.apply_settings(),
                     "app-title" => window.queue_update(),
                     _ => {}
                 }
             ),
         );
+        for property in ["maximized", "fullscreened"] {
+            self.connect_notify_local(Some(property), |window, _| window.save_state());
+        }
         self.apply_settings();
     }
 
@@ -403,6 +490,11 @@ impl Window {
                 "bottom" => gtk::PositionType::Bottom,
                 _ => gtk::PositionType::Top,
             });
+        if global.boolean("enable-transparency") {
+            self.remove_css_class("opaque");
+        } else {
+            self.add_css_class("opaque");
+        }
         let tabs = self.uses_tabs();
         self.imp().session_button.set_visible(!tabs);
         if tabs && self.sidebar().is_open() {
@@ -517,17 +609,37 @@ impl Window {
     /// Creates a session like the active terminal, asking for details if the
     /// settings say so.
     pub fn new_session(&self) {
+        let options = Options {
+            working_directory: self.local_directory(),
+            ..Options::default()
+        };
+        self.open_session(&options);
+    }
+
+    fn active_profile(&self) -> String {
+        self.active_pane()
+            .map_or_else(profile::default_uuid, |pane| pane.profile_uuid())
+    }
+
+    /// Adds what another launch of the app asked for beside the active terminal.
+    pub fn open_split(&self, options: &Options, side: Side) {
+        if let Some(session) = self.current_session() {
+            session.split_with(&options.terminal(|| self.active_profile()), side);
+        }
+    }
+
+    pub fn focus_terminal(&self) {
+        if let Some(session) = self.current_session() {
+            session.grab_focus();
+        }
+    }
+
+    /// Adds a session with a terminal as the options describe it.
+    pub fn open_session(&self, options: &Options) {
         if self.sidebar().is_open() {
             self.sidebar().close();
         }
-        let active = self.active_pane().map(|pane| pane.record());
-        let terminal = TerminalRecord {
-            profile: active
-                .as_ref()
-                .map_or_else(profile::default_uuid, |a| a.profile.clone()),
-            directory: active.map_or_else(String::new, |a| a.directory),
-            ..TerminalRecord::default()
-        };
+        let terminal = options.terminal(|| self.active_profile());
         if !self.global().boolean("prompt-on-new-session") {
             return self.add_session(&Session::new(None, &terminal));
         }
@@ -691,7 +803,7 @@ impl Window {
 
     pub fn open_in_new_window(&self, session: &Session) {
         let Some(app) = self.app() else { return };
-        let window = Window::empty(&app);
+        let window = Window::empty(&app, None);
         window.add_session(session);
         window.present();
     }

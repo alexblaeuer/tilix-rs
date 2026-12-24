@@ -18,7 +18,7 @@ use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
 use crate::session::{Session, Side, TerminalRecord};
-use crate::{settings, title};
+use crate::{profile, settings, title};
 
 const MAX_ZOOM: f64 = 5.0;
 const MIN_ZOOM: f64 = 0.1;
@@ -41,7 +41,9 @@ mod imp {
         pub drop_side: Cell<Option<Side>>,
         pub actions: gio::SimpleActionGroup,
         pub uuid: OnceCell<String>,
-        pub profile_uuid: OnceCell<String>,
+        pub profile_uuid: RefCell<String>,
+        /// Whether the keyboard goes here, for dimming.
+        pub focused: Cell<bool>,
         /// Position in the order of creation within the session, from 1.
         pub number: Cell<usize>,
         /// Whether the session has no other terminals.
@@ -51,7 +53,7 @@ mod imp {
         pub title_update_pending: Cell<bool>,
         /// Keys from a session file that this version does not use.
         pub extra: RefCell<serde_json::Map<String, serde_json::Value>>,
-        pub profile: OnceCell<gio::Settings>,
+        pub profile: RefCell<Option<gio::Settings>>,
         pub global: OnceCell<gio::Settings>,
         pub desktop: OnceCell<Option<gio::Settings>>,
         /// Command that replaces the profile's, kept for relaunching.
@@ -96,8 +98,6 @@ impl TerminalPane {
         let _ = imp
             .uuid
             .set(uuid.unwrap_or_else(|| glib::uuid_string_random().into()));
-        let _ = imp.profile_uuid.set(record.profile.clone());
-        let _ = imp.profile.set(settings::profile(&record.profile));
         let _ = imp.global.set(settings::global());
         let _ = imp
             .desktop
@@ -115,9 +115,10 @@ impl TerminalPane {
             });
 
         pane.build_ui();
+        pane.use_profile(&record.profile);
         pane.add_actions();
         pane.watch_settings();
-        pane.apply_all_settings();
+        pane.apply_global_settings();
         pane.set_initial_size();
         pane.set_read_only(record.read_only);
         pane.watch_terminal();
@@ -130,7 +131,7 @@ impl TerminalPane {
     pub fn record(&self) -> TerminalRecord {
         let imp = self.imp();
         TerminalRecord {
-            profile: self.profile_uuid().to_owned(),
+            profile: self.profile_uuid(),
             directory: self.local_directory().to_string_lossy().into_owned(),
             uuid: Some(self.uuid().to_owned()),
             size: (self.width(), self.height()),
@@ -146,8 +147,16 @@ impl TerminalPane {
         self.imp().uuid.get().expect("set in new()")
     }
 
-    pub fn profile_uuid(&self) -> &str {
-        self.imp().profile_uuid.get().expect("set in new()")
+    pub fn profile_uuid(&self) -> String {
+        self.imp().profile_uuid.borrow().clone()
+    }
+
+    fn select_profile(&self, uuid: &str) {
+        if profile::exists(uuid) {
+            self.use_profile(uuid);
+        } else {
+            glib::g_warning!("tilix-rs", "There is no profile {uuid}");
+        }
     }
 
     /// The session this pane is in. Panes are its direct children.
@@ -206,8 +215,9 @@ impl TerminalPane {
         &self.imp().vte
     }
 
-    fn profile(&self) -> &gio::Settings {
-        self.imp().profile.get().expect("set in new()")
+    fn profile(&self) -> gio::Settings {
+        let profile = self.imp().profile.borrow().clone();
+        profile.expect("set in new()")
     }
 
     fn global(&self) -> &gio::Settings {
@@ -286,17 +296,28 @@ impl TerminalPane {
                 if let Some(session) = pane.session() {
                     session.pane_focused(&pane);
                 }
+                pane.set_focused(true);
             }
+        ));
+        focus.connect_leave(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| pane.set_focused(false)
         ));
         imp.vte.add_controller(focus);
     }
 
     fn set_initial_size(&self) {
         let profile = self.profile();
-        self.vte().set_size(
+        self.set_grid_size(
             profile.int("default-size-columns").into(),
             profile.int("default-size-rows").into(),
         );
+    }
+
+    /// Sets the size in characters. Only a window that is not shown yet follows.
+    pub fn set_grid_size(&self, columns: i64, rows: i64) {
+        self.vte().set_size(columns, rows);
     }
 
     fn add_action(&self, name: &str, run: impl Fn(&Self) + 'static) {
@@ -327,6 +348,33 @@ impl TerminalPane {
         self.add_action("page-down", |p| p.scroll(|page| page));
         self.add_action("close", Self::close);
         self.add_action("maximize", Self::toggle_maximized);
+        self.add_action("title-style", Self::cycle_title_style);
+
+        let uuid = self.profile_uuid().to_variant();
+        let select = gio::SimpleAction::new_stateful("profile-select", Some(uuid.type_()), &uuid);
+        select.connect_activate(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |action, uuid| {
+                if let Some(uuid) = uuid.and_then(|v| v.get::<String>()) {
+                    pane.select_profile(&uuid);
+                    action.set_state(&pane.profile_uuid().to_variant());
+                }
+            }
+        ));
+        self.actions().add_action(&select);
+    }
+
+    /// Changes the title style of all terminals, as in Tilix.
+    fn cycle_title_style(&self) {
+        let next = match self.global().string("terminal-title-style").as_str() {
+            "normal" => "small",
+            "small" => "none",
+            _ => "normal",
+        };
+        if let Err(error) = self.global().set_string("terminal-title-style", next) {
+            glib::g_warning!("tilix-rs", "Could not save the title style: {error}");
+        }
     }
 
     fn toggle_maximized(&self) {
@@ -433,7 +481,7 @@ impl TerminalPane {
         if !directory.is_dir() {
             directory = glib::home_dir();
         }
-        let launch = match spawn::launch(self.profile(), imp.command.borrow().as_deref()) {
+        let launch = match spawn::launch(&self.profile(), imp.command.borrow().as_deref()) {
             Ok(launch) => launch,
             Err(error) => return self.spawn_failed(&error),
         };

@@ -5,6 +5,9 @@
 //! The shortcut table: every key in the Keybindings schema, with its label and group.
 //! Default accelerators live in the schema only.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gtk::prelude::*;
 
 use crate::settings;
@@ -139,12 +142,94 @@ fn accels_for(key: &str, stored: &str) -> Vec<String> {
     accels
 }
 
-/// Applies all shortcuts from settings to the application.
-pub fn apply_shortcuts(app: &gtk::Application, keybindings: &gio::Settings) {
-    for action in ACTIONS {
-        let accels = accels_for(action.key, &keybindings.string(action.key));
-        let accels: Vec<&str> = accels.iter().map(String::as_str).collect();
-        app.set_accels_for_action(&action.detailed_name(), &accels);
+const PROFILE_ACTION: &str = "terminal.profile-select";
+
+/// Applies all shortcuts and keeps following the settings, as long as the
+/// application runs.
+pub fn watch_shortcuts(app: &gtk::Application) {
+    let shortcuts = Rc::new(Shortcuts {
+        app: app.downgrade(),
+        keybindings: settings::keybindings(),
+        global: settings::global(),
+        profile_list: settings::profile_list(),
+        profiles: RefCell::default(),
+    });
+    Shortcuts::watch_profiles(&shortcuts);
+    shortcuts.apply();
+
+    // The handlers keep the settings objects alive, which signals need.
+    let apply = shortcuts.clone();
+    shortcuts
+        .keybindings
+        .connect_changed(None, move |_, _| apply.apply());
+    for key in ["accelerators-enabled", "menu-accelerator-enabled"] {
+        let apply = shortcuts.clone();
+        shortcuts
+            .global
+            .connect_changed(Some(key), move |_, _| apply.apply());
+    }
+    let watch = shortcuts.clone();
+    shortcuts
+        .profile_list
+        .connect_changed(Some("list"), move |_, _| {
+            Shortcuts::watch_profiles(&watch);
+            watch.apply();
+        });
+}
+
+struct Shortcuts {
+    app: glib::WeakRef<gtk::Application>,
+    keybindings: gio::Settings,
+    global: gio::Settings,
+    profile_list: gio::Settings,
+    /// UUID and settings of each profile.
+    profiles: RefCell<Vec<(String, gio::Settings)>>,
+}
+
+impl Shortcuts {
+    fn watch_profiles(this: &Rc<Self>) {
+        let uuids = this.profile_list.strv("list");
+        let profiles = uuids.iter().map(|uuid| {
+            let profile = settings::profile(uuid);
+            // Weak, because these handlers belong to what `this` holds.
+            let shortcuts = Rc::downgrade(this);
+            profile.connect_changed(Some("shortcut"), move |_, _| {
+                if let Some(shortcuts) = shortcuts.upgrade() {
+                    shortcuts.apply();
+                }
+            });
+            (uuid.to_string(), profile)
+        });
+        let profiles = profiles.collect();
+        this.profiles.replace(profiles);
+    }
+
+    fn apply(&self) {
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
+        let enabled = self.global.boolean("accelerators-enabled");
+        let set = |action: &str, accels: Vec<String>| {
+            let accels: Vec<&str> = accels.iter().map(String::as_str).collect();
+            app.set_accels_for_action(action, if enabled { &accels } else { &[] });
+        };
+        for action in ACTIONS {
+            let stored = self.keybindings.string(action.key);
+            set(&action.detailed_name(), accels_for(action.key, &stored));
+        }
+        // Forgets profiles that are gone.
+        for action in app.list_action_descriptions() {
+            if action.starts_with(PROFILE_ACTION) {
+                app.set_accels_for_action(&action, &[]);
+            }
+        }
+        for (uuid, profile) in self.profiles.borrow().iter() {
+            let accels = accels_for("", &profile.string("shortcut"));
+            set(&format!("{PROFILE_ACTION}::{uuid}"), accels);
+        }
+        // Not one of the shortcuts in Tilix either, but a setting of GTK 3.
+        let menu = self.global.boolean("menu-accelerator-enabled");
+        app.set_accels_for_action("win.menu", if menu { &["F10"] } else { &[] });
     }
 }
 

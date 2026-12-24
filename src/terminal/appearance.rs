@@ -12,6 +12,7 @@ use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
 use super::TerminalPane;
+use crate::settings;
 
 const PALETTE_SIZE: usize = 16;
 const DEFAULT_FONT_SIZE: i32 = 10;
@@ -49,14 +50,6 @@ const GLOBAL_KEYS: &[&str] = &[
 
 impl TerminalPane {
     pub(super) fn watch_settings(&self) {
-        self.profile().connect_changed(
-            None,
-            glib::clone!(
-                #[weak(rename_to = pane)]
-                self,
-                move |_, key| pane.apply_profile_setting(key)
-            ),
-        );
         self.global().connect_changed(
             None,
             glib::clone!(
@@ -94,10 +87,26 @@ impl TerminalPane {
         }
     }
 
-    pub(super) fn apply_all_settings(&self) {
+    /// Uses the settings of a profile from now on. The previous settings object
+    /// goes away together with its signal handler.
+    pub(super) fn use_profile(&self, uuid: &str) {
+        let profile = settings::profile(uuid);
+        profile.connect_changed(
+            None,
+            glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |_, key| pane.apply_profile_setting(key)
+            ),
+        );
+        self.imp().profile_uuid.replace(uuid.to_owned());
+        self.imp().profile.replace(Some(profile));
         for key in PROFILE_KEYS {
             self.apply_profile_setting(key);
         }
+    }
+
+    pub(super) fn apply_global_settings(&self) {
         for key in GLOBAL_KEYS {
             self.apply_global_setting(key);
         }
@@ -117,6 +126,12 @@ impl TerminalPane {
                     .set_overlay_scrolling(global.boolean(key));
             }
             "terminal-title-style" | "terminal-title-show-when-single" => {
+                let bar = &self.imp().title_bar;
+                if global.string("terminal-title-style") == "small" {
+                    bar.add_css_class("compact");
+                } else {
+                    bar.remove_css_class("compact");
+                }
                 self.update_title_bar_visibility();
             }
             _ => {}
@@ -169,6 +184,7 @@ impl TerminalPane {
             | "palette"
             | "use-theme-colors"
             | "background-transparency-percent"
+            | "dim-transparency-percent"
             | "bold-color"
             | "bold-color-set"
             | "highlight-colors-set"
@@ -223,6 +239,13 @@ impl TerminalPane {
         self.vte().set_font(Some(&font));
     }
 
+    pub(super) fn set_focused(&self, focused: bool) {
+        self.imp().focused.set(focused);
+        if self.profile().int("dim-transparency-percent") > 0 {
+            self.apply_colors();
+        }
+    }
+
     fn apply_colors(&self) {
         let profile = self.profile();
         let vte = self.vte();
@@ -246,10 +269,20 @@ impl TerminalPane {
             .unwrap_or(RGBA::BLACK)
             .with_alpha(opacity(transparency));
 
+        let dimming = if self.imp().focused.get() {
+            0
+        } else {
+            profile.int("dim-transparency-percent")
+        };
+        let dimmed = |color: RGBA| dim(color, background, dimming);
+        let foreground = dimmed(foreground);
+        let bold = color_if("bold-color-set", "bold-color").map(dimmed);
+
         let palette: Vec<RGBA> = profile
             .strv("palette")
             .iter()
             .filter_map(|c| parse_color(c))
+            .map(dimmed)
             .collect();
         // VTE only accepts certain palette sizes, so a broken one is not used.
         let palette: Vec<&RGBA> = if palette.len() == PALETTE_SIZE {
@@ -260,7 +293,7 @@ impl TerminalPane {
 
         // Resets all other colors, so those have to follow.
         vte.set_colors(Some(&foreground), Some(&background), &palette);
-        vte.set_color_bold(color_if("bold-color-set", "bold-color").as_ref());
+        vte.set_color_bold(bold.as_ref());
         let highlight = |key| color_if("highlight-colors-set", key);
         vte.set_color_highlight(highlight("highlight-background-color").as_ref());
         vte.set_color_highlight_foreground(highlight("highlight-foreground-color").as_ref());
@@ -282,6 +315,20 @@ impl TerminalPane {
 
 fn opacity(transparency_percent: i32) -> f32 {
     (100 - transparency_percent.clamp(0, 100)) as f32 / 100.0
+}
+
+/// Moves a color towards white on light backgrounds and black on dark ones.
+fn dim(color: RGBA, background: RGBA, percent: i32) -> RGBA {
+    let light = background.red() + background.green() + background.blue() > 1.5;
+    let target = if light { 1.0 } else { 0.0 };
+    let amount = percent.clamp(0, 100) as f32 / 100.0;
+    let part = |value: f32| value + (target - value) * amount;
+    RGBA::new(
+        part(color.red()),
+        part(color.green()),
+        part(color.blue()),
+        color.alpha(),
+    )
 }
 
 fn parse_color(text: &str) -> Option<RGBA> {
@@ -311,6 +358,14 @@ mod tests {
         // Pickers store 12 digits, color schemes 6.
         assert_eq!(parse_color("#CCCC00000000"), parse_color("#CC0000"));
         assert_eq!(parse_color("nonsense"), None);
+    }
+
+    #[test]
+    fn dimming_fades_into_the_background() {
+        let gray = RGBA::new(0.5, 0.5, 0.5, 1.0);
+        assert_eq!(dim(gray, RGBA::BLACK, 50).red(), 0.25);
+        assert_eq!(dim(gray, RGBA::WHITE, 50).red(), 0.75);
+        assert_eq!(dim(gray, RGBA::WHITE, 0), gray);
     }
 
     #[test]
