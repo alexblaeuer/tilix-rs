@@ -46,9 +46,9 @@ impl ProcessTree {
 }
 
 /// Builds a modal window with a cancel and an accept button. Escape cancels,
-/// Enter accepts.
-fn dialog(
-    parent: Option<&Window>,
+/// Enter accepts. The accept button is the default widget of the window.
+pub fn dialog(
+    parent: Option<&impl IsA<gtk::Window>>,
     title: &str,
     accept: &str,
     content: &impl IsA<gtk::Widget>,
@@ -104,7 +104,7 @@ fn dialog(
     window
 }
 
-fn content_box() -> gtk::Box {
+pub fn content_box() -> gtk::Box {
     gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(12)
@@ -117,10 +117,11 @@ fn content_box() -> gtk::Box {
 
 /// Asks a question that can be switched off for good with `setting`. If it is
 /// off already, `confirmed` runs right away.
-fn confirm(
-    parent: Option<&Window>,
+pub fn confirm(
+    parent: Option<&impl IsA<gtk::Window>>,
     title: &str,
     question: &str,
+    accept: &str,
     setting: &'static str,
     details: Option<&gtk::Widget>,
     confirmed: impl Fn() + 'static,
@@ -143,7 +144,7 @@ fn confirm(
     // Keeps Enter on the button; on the check box it would only toggle it.
     ignore.set_focus_on_click(false);
     content.append(&ignore);
-    let window = dialog(parent, title, "Close Anyway", &content, move || {
+    let window = dialog(parent, title, accept, &content, move || {
         if ignore.is_active()
             && let Err(error) = global.set_boolean(setting, false)
         {
@@ -176,6 +177,7 @@ pub fn confirm_processes(
         parent,
         title,
         "There are processes still running as shown below, close anyway?",
+        "Close Anyway",
         "prompt-on-close-process",
         Some(scrolled.upcast_ref()),
         confirmed,
@@ -187,6 +189,7 @@ pub fn confirm_sessions(parent: &Window, confirmed: impl Fn() + 'static) {
         Some(parent),
         "Close Window",
         "There are multiple sessions open, close anyway?",
+        "Close Anyway",
         "prompt-on-close",
         None,
         confirmed,
@@ -284,7 +287,7 @@ pub fn offer_import(parent: &Window, answered: impl Fn(bool) + 'static) {
     });
 }
 
-pub fn error(parent: Option<&Window>, title: &str, detail: &str) {
+pub fn error(parent: Option<&impl IsA<gtk::Window>>, title: &str, detail: &str) {
     glib::g_warning!("tilix-rs", "{title}: {detail}");
     let alert = gtk::AlertDialog::builder()
         .modal(true)

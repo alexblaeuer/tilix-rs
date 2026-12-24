@@ -10,7 +10,7 @@ use crate::cli::{self, Options};
 use crate::session::{Session, Side};
 use crate::terminal::TerminalPane;
 use crate::window::{Window, dialogs};
-use crate::{actions, import, settings};
+use crate::{actions, import, prefs, settings};
 
 pub fn new() -> gtk::Application {
     let app = gtk::Application::builder()
@@ -50,6 +50,12 @@ fn startup(app: &gtk::Application) {
                 Some(window) => window.new_session(),
                 None => open_window(app, &Options::default()),
             })
+            .build(),
+        gio::ActionEntry::builder("preferences")
+            .activate(|app: &gtk::Application, _, _| prefs::show(app, None))
+            .build(),
+        gio::ActionEntry::builder("shortcuts")
+            .activate(|app: &gtk::Application, _, _| prefs::show_overview(app))
             .build(),
         gio::ActionEntry::builder("quit")
             .activate(|app: &gtk::Application, _, _| quit(app))
@@ -133,9 +139,25 @@ pub fn find_pane(uuid: &str) -> Option<TerminalPane> {
     panes.find(|p| p.uuid() == uuid)
 }
 
+/// Changes the terminals with one profile to another one.
+pub fn replace_profile(old: &str, new: &str) {
+    let sessions = windows().into_iter().flat_map(|w| w.sessions());
+    for pane in sessions.flat_map(|s| s.panes()) {
+        if pane.profile_uuid() == old {
+            let new = new.to_variant();
+            pane.actions().activate_action("profile-select", Some(&new));
+        }
+    }
+}
+
 /// Closes all windows, asking once if something is still running.
 fn quit(app: &gtk::Application) {
-    let close_all = || windows().iter().for_each(Window::close_now);
+    let others = app.clone();
+    let close_all = move || {
+        windows().iter().for_each(Window::close_now);
+        // Such as the preferences, which would keep the application running.
+        others.windows().iter().for_each(gtk::Window::close);
+    };
     let running: Vec<_> = windows()
         .iter()
         .filter_map(Window::running_processes)
@@ -151,6 +173,9 @@ fn quit(app: &gtk::Application) {
 /// Handles a launch. If there is a window already, the settings decide where the
 /// new terminal goes.
 fn open(app: &gtk::Application, options: &Options) {
+    if options.preferences {
+        return prefs::show(app, None);
+    }
     let Some(window) = active_window(app) else {
         return open_window(app, options);
     };

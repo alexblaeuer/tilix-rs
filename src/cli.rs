@@ -27,6 +27,7 @@ pub struct Options {
     /// Columns and rows of the first terminal.
     pub geometry: Option<(u32, u32)>,
     pub focus_window: bool,
+    pub preferences: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -130,6 +131,13 @@ pub fn add_options(app: &gtk::Application) {
             Some("GEOMETRY"),
         ),
         (
+            "preferences",
+            '\0',
+            OptionArg::None,
+            "Show the Tilix-rs preferences dialog directly",
+            None,
+        ),
+        (
             "version",
             'v',
             OptionArg::None,
@@ -219,6 +227,7 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> 
         window_state: window_state.map(|(_, state)| *state),
         geometry,
         focus_window: dict.contains("focus-window"),
+        preferences: dict.contains("preferences"),
     })
 }
 

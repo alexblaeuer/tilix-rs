@@ -18,7 +18,7 @@ use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
 use crate::session::{Session, Side, TerminalRecord};
-use crate::{profile, settings, title};
+use crate::{prefs, profile, settings, title};
 
 const MAX_ZOOM: f64 = 5.0;
 const MIN_ZOOM: f64 = 0.1;
@@ -349,6 +349,12 @@ impl TerminalPane {
         self.add_action("close", Self::close);
         self.add_action("maximize", Self::toggle_maximized);
         self.add_action("title-style", Self::cycle_title_style);
+        self.add_action("profile-preference", |pane| {
+            let app = gio::Application::default().and_downcast::<gtk::Application>();
+            if let Some(app) = app {
+                prefs::show(&app, Some(&pane.profile_uuid()));
+            }
+        });
 
         let uuid = self.profile_uuid().to_variant();
         let select = gio::SimpleAction::new_stateful("profile-select", Some(uuid.type_()), &uuid);

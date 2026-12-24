@@ -10,14 +10,12 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 
-use crate::settings;
+use crate::{profile, settings};
 
 pub struct ActionDef {
     /// Key in the Keybindings schema, such as `terminal-copy`.
     pub key: &'static str,
-    #[expect(dead_code, reason = "shown by the shortcut editor in milestone 4")]
     pub label: &'static str,
-    #[expect(dead_code, reason = "shown by the shortcut editor in milestone 4")]
     pub group: &'static str,
 }
 
@@ -188,9 +186,10 @@ struct Shortcuts {
 
 impl Shortcuts {
     fn watch_profiles(this: &Rc<Self>) {
-        let uuids = this.profile_list.strv("list");
-        let profiles = uuids.iter().map(|uuid| {
-            let profile = settings::profile(uuid);
+        // Changes are only reported for settings that were read before.
+        let _ = this.profile_list.strv("list");
+        let profiles = profile::uuids().into_iter().map(|uuid| {
+            let profile = settings::profile(&uuid);
             // Weak, because these handlers belong to what `this` holds.
             let shortcuts = Rc::downgrade(this);
             profile.connect_changed(Some("shortcut"), move |_, _| {
@@ -198,7 +197,7 @@ impl Shortcuts {
                     shortcuts.apply();
                 }
             });
-            (uuid.to_string(), profile)
+            (uuid, profile)
         });
         let profiles = profiles.collect();
         this.profiles.replace(profiles);

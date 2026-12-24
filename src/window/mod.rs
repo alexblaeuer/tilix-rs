@@ -322,7 +322,11 @@ impl Window {
                 ("Name…", "session.name"),
                 ("Detach Terminal", "session.detach-terminal"),
             ],
-            &[("About Tilix-rs", "app.about")],
+            &[
+                ("Preferences", "app.preferences"),
+                ("Keyboard Shortcuts", "app.shortcuts"),
+                ("About Tilix-rs", "app.about"),
+            ],
         ] {
             let items = gio::Menu::new();
             for (label, action) in section {

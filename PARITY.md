@@ -14,8 +14,8 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 |---|---|---|---|---|---|---|
 | `app-new-window` | Open a new window | `<Shift><Ctrl>N` | application.d:202 | 2 | done |  |
 | `app-new-session` | Open a new session | `<Shift><Ctrl>T` | application.d:200 | 2 | done |  |
-| `app-preferences` | Open preferences | `disabled` | application.d:204 | 4 | todo |  |
-| `app-shortcuts` | Show keyboard shortcuts | `disabled` | application.d:207 | 4 | todo |  |
+| `app-preferences` | Open preferences | `disabled` | application.d:204 | 4 | done |  |
+| `app-shortcuts` | Show keyboard shortcuts | `disabled` | application.d:207 | 4 | done |  |
 | `session-synchronize-input` | Synchronize the input | `disabled` | appwindow.d:637 | 5 | todo |  |
 | `session-close` | Close the current session | `<Shift><Ctrl>Q` | appwindow.d:588 | 2 | done |  |
 | `session-name` | Edit the session name | `disabled` | appwindow.d:603 | 2 | done |  |
@@ -67,7 +67,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-layout` | Layout options | `disabled` | terminal/terminal.d:615 | 5 | todo |  |
 | `terminal-close` | Close terminal | `<Shift><Ctrl>W` | terminal/terminal.d:636 | 2 | done |  |
 | `terminal-maximize` | Maximize terminal | `<Shift><Ctrl>X` | terminal/terminal.d:633 | 2 | done |  |
-| `terminal-profile-preference` | Current profile preferences | `disabled` | terminal/terminal.d:737 | 4 | todo |  |
+| `terminal-profile-preference` | Current profile preferences | `disabled` | terminal/terminal.d:737 | 4 | done |  |
 | `terminal-read-only` | Toggle read only | `disabled` | terminal/terminal.d:646 | 5 | todo |  |
 | `terminal-reset` | Reset the terminal | `disabled` | terminal/terminal.d:669 | 1 | done |  |
 | `terminal-reset-and-clear` | Reset and clear the terminal | `disabled` | terminal/terminal.d:676 | 1 | done |  |
@@ -125,7 +125,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `prompt-on-new-session` | b | `false` | appwindow.d:1960 | 2 | done |  |
 | `prompt-on-close` | b | `true` | appwindow.d:1197 | 2 | done |  |
 | `prompt-on-close-process` | b | `true` | closedialog.d:46 | 2 | done |  |
-| `prompt-on-delete-profile` | b | `true` | prefeditor/prefdialog.d:366 | 4 | todo |  |
+| `prompt-on-delete-profile` | b | `true` | prefeditor/prefdialog.d:366 | 4 | done |  |
 | `session-name` | s | `'${title}'` | session.d:767 | 2 | done |  |
 | `enable-transparency` | b | `true` | appwindow.d:1706 | 3 | done | Applied live, no restart needed |
 | `terminal-title-style` | enum Tilix.Terminal.Title | `'normal'` | terminal/terminal.d:605 | 3 | done |  |
@@ -272,7 +272,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `--focus-window` | application.d:409 | 3 | done |  |
 | `--new-process` | application.d:705 | 8 | todo |  |
 | `-g, --group` | application.d:705 | 8 | todo |  |
-| `--preferences` | application.d:395 | 4 | todo |  |
+| `--preferences` | application.d:395 | 4 | done |  |
 | `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | done | The header bar sets a minimum width |
 | `--geometry position` | appwindow.d:1257 | 7 | todo | X11 only: GTK 4 and Wayland cannot place windows |
 | `-q, --quake` | application.d:397 | 7 | todo | Wayland: undecorated window placed by the compositor |
@@ -290,7 +290,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | D-Bus activation and service file | data/dbus/ | 8 | todo |  |
 | Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | todo |  |
 | About dialog | application.d:167 | 1 | done |  |
-| Shortcuts window (86 entries) | application.d:167 | 4 | todo |  |
+| Shortcuts window (86 entries) | application.d:167 | 4 | done | 85 entries, without the dropped Nautilus shortcut |
 | VTE configuration warning | application.d:880 | 5 | todo |  |
 | Theme variant, follows system dark mode live | application.d:485 | 3 | done |  |
 | Background image (scale, tile, center, stretch) behind the session | session.d:1005 | 3 | done | Widget below transparent terminals instead of a draw signal |
@@ -397,19 +397,19 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Global page | prefeditor/prefdialog.d:1521 | 4 | todo |  |
-| Appearance page | prefeditor/prefdialog.d:1155 | 4 | todo |  |
-| Quake page | prefeditor/prefdialog.d:1337 | 4 | todo | Settings without effect are disabled on Wayland |
-| Bookmarks page | prefeditor/bookmarkeditor.d:38 | 4 | todo | Needs bookmarks from M7 |
-| Shortcuts page with search and conflict handling | prefeditor/prefdialog.d:769 | 4 | todo |  |
-| Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | todo |  |
-| Advanced page | prefeditor/prefdialog.d:1661 | 4 | todo |  |
-| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | todo |  |
-| Create, clone, delete, set default profile | preferences.d:328 | 4 | todo |  |
-| Color scheme list and export | prefeditor/profileeditor.d:943 | 4 | todo |  |
-| Custom links editor | prefeditor/advdialog.d:197 | 4 | todo |  |
-| Triggers editor | prefeditor/advdialog.d:367 | 4 | todo |  |
-| Title editor with variables menu | prefeditor/titleeditor.d:100 | 4 | todo |  |
+| Global page | prefeditor/prefdialog.d:1521 | 4 | done | Search, paste, copy on select and notification settings are saved, but act only from milestones 5 and 6 |
+| Appearance page | prefeditor/prefdialog.d:1155 | 4 | done | Adds a switch for `enable-transparency`, which Tilix no longer shows |
+| Quake page | prefeditor/prefdialog.d:1337 | 4 | done | Settings without effect are disabled on Wayland. They start to work with quake mode in milestone 7 |
+| Bookmarks page | prefeditor/bookmarkeditor.d:38 | 7 | todo | Moved to milestone 7, where bookmarks are |
+| Shortcuts page with search and conflict handling | prefeditor/prefdialog.d:769 | 4 | done | Without the dropped Nautilus shortcut. Keys that type text need a modifier |
+| Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | done | The menu itself comes in milestone 5 |
+| Advanced page | prefeditor/prefdialog.d:1661 | 4 | done | Adds the line limit for triggers, which Tilix has but never shows |
+| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | done | More colors are on the page instead of in a popover. Margin, badge, silence and switching rules act from milestones 5 and 6 |
+| Create, clone, delete, set default profile | preferences.d:328 | 4 | done |  |
+| Color scheme list and export | prefeditor/profileeditor.d:943 | 4 | done | Exported colors have 8 bits per channel |
+| Custom links editor | prefeditor/advdialog.d:197 | 4 | done | Links work from milestone 5 |
+| Triggers editor | prefeditor/advdialog.d:367 | 4 | done | Triggers work from milestone 6 |
+| Title editor with variables menu | prefeditor/titleeditor.d:100 | 4 | done |  |
 
 ## Bookmarks and Nautilus
 
@@ -424,7 +424,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
 | Session JSON, both directions | session.d:830 | 2 | done |  |
-| Color scheme JSON | colorschemes.d:172 | 3 | partial | Reading, writing and matching are tested. Choosing a scheme comes with the profile editor in milestone 4 |
+| Color scheme JSON | colorschemes.d:172 | 3 | done |  |
 | bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
 | Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | todo |  |
 | `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
@@ -465,12 +465,12 @@ Fixed by default; file formats stay compatible.
 | Integer `ratio` makes a session fail to load | session.d:915 | 2 | fix on read; always write a decimal for Tilix | done |
 | Window shrinks by the header bar on each save and load | appwindow.d:1485 | 2 | fix: header height is added on load | done |
 | Loading a file twice duplicates UUIDs | session.d:868 | 2 | fix | done |
-| Shortcut reset skips conflict check | prefeditor/prefdialog.d:822 | 4 | fix | todo |
-| Closing the conflict dialog overwrites | prefeditor/prefdialog.d:928 | 4 | fix | todo |
-| Cell spacing reset never resets height | prefeditor/profileeditor.d:330 | 4 | fix | todo |
-| Cloned profile keeps the same shortcut | preferences.d:371 | 4 | fix | todo |
-| "Do not show again" saved on Cancel | source/gx/gtk/dialog.d:98 | 4 | fix | todo |
-| Trigger without an action fails on Apply | prefeditor/advdialog.d:373 | 4 | fix | todo |
+| Shortcut reset skips conflict check | prefeditor/prefdialog.d:822 | 4 | fix | done |
+| Closing the conflict dialog overwrites | prefeditor/prefdialog.d:928 | 4 | fix | done |
+| Cell spacing reset never resets height | prefeditor/profileeditor.d:330 | 4 | fix | done |
+| Cloned profile keeps the same shortcut | preferences.d:371 | 4 | fix | done |
+| "Do not show again" saved on Cancel | source/gx/gtk/dialog.d:98 | 4 | fix | done |
+| Trigger without an action fails on Apply | prefeditor/advdialog.d:373 | 4 | fix | done |
 | Bookmark folder can be dropped into itself | bookmark/bmtreeview.d:180 | 7 | fix | todo |
 | Session `position` is a percentage of the whole session | session.d:858 | 2 | keep: file format | done |
 | `-e` command saved and re-run on load | session.d:830 | 2 | keep: file format | done |
@@ -513,3 +513,11 @@ Automated runs used a virtual X11 display without a window manager or compositor
 - [ ] Window styles: `--window-style` with `disable-csd`, `disable-csd-hide-toolbar` and `borderless`.
 - [ ] Second launch with each `new-instance-mode`: the window comes to the front.
 - [ ] Wayland login: window styles and window state.
+
+### Milestone 4
+
+- [ ] Preferences next to an open terminal: changes to font, colors, cursor and title show right away.
+- [ ] Font, color and image dialogs of your desktop open, and the choice is used.
+- [ ] Change a shortcut to a combination the desktop uses itself, such as Super+T. On Wayland the desktop may ask for permission.
+- [ ] Your own profiles and color schemes from Tilix are listed, and the scheme in use is recognized.
+- [ ] Look of the window in light and dark mode.

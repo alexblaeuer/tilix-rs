@@ -3,12 +3,10 @@
  * distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 //! Color schemes, in the same JSON format as Tilix.
-//!
-//! Choosing one is part of the profile editor, which comes in milestone 4.
-#![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
 
+use gio::prelude::*;
 use gtk::gdk::RGBA;
 use serde_json::{Map, Value};
 
@@ -41,7 +39,76 @@ pub struct ColorScheme {
     pub palette: Vec<RGBA>,
 }
 
+impl Pair {
+    fn hex(self) -> (String, String) {
+        (hex_or_black(self.foreground), hex_or_black(self.background))
+    }
+}
+
 impl ColorScheme {
+    /// The colors a profile uses now, as a scheme without a name.
+    pub fn from_profile(profile: &gio::Settings) -> Self {
+        let color = |key: &str| RGBA::parse(profile.string(key)).ok();
+        let pair = |foreground: &str, background: &str| Pair {
+            foreground: color(foreground),
+            background: color(background),
+        };
+        let mut palette: Vec<RGBA> = profile
+            .strv("palette")
+            .iter()
+            .map(|text| RGBA::parse(text.as_str()).unwrap_or(RGBA::BLACK))
+            .collect();
+        palette.resize(PALETTE_SIZE, RGBA::BLACK);
+        Self {
+            name: String::new(),
+            comment: String::new(),
+            use_theme_colors: profile.boolean("use-theme-colors"),
+            colors: pair("foreground-color", "background-color"),
+            use_highlight: profile.boolean("highlight-colors-set"),
+            highlight: pair("highlight-foreground-color", "highlight-background-color"),
+            use_cursor: profile.boolean("cursor-colors-set"),
+            cursor: pair("cursor-foreground-color", "cursor-background-color"),
+            use_badge: profile.boolean("badge-color-set"),
+            badge: color("badge-color"),
+            use_bold: profile.boolean("bold-color-set"),
+            bold: color("bold-color"),
+            palette,
+        }
+    }
+
+    /// Writes the colors into a profile. Colors that the scheme does not use stay
+    /// as they are.
+    pub fn apply_to(&self, profile: &gio::Settings) -> Result<(), glib::BoolError> {
+        let set_pair = |prefix: &str, pair: Pair| {
+            let (foreground, background) = pair.hex();
+            profile.set_string(&format!("{prefix}foreground-color"), &foreground)?;
+            profile.set_string(&format!("{prefix}background-color"), &background)
+        };
+        profile.set_boolean("use-theme-colors", self.use_theme_colors)?;
+        if !self.use_theme_colors {
+            set_pair("", self.colors)?;
+        }
+        profile.set_boolean("highlight-colors-set", self.use_highlight)?;
+        if self.use_highlight {
+            set_pair("highlight-", self.highlight)?;
+        }
+        profile.set_boolean("cursor-colors-set", self.use_cursor)?;
+        if self.use_cursor {
+            set_pair("cursor-", self.cursor)?;
+        }
+        profile.set_boolean("badge-color-set", self.use_badge)?;
+        if self.use_badge {
+            profile.set_string("badge-color", &hex_or_black(self.badge))?;
+        }
+        profile.set_boolean("bold-color-set", self.use_bold)?;
+        if self.use_bold {
+            profile.set_string("bold-color", &hex_or_black(self.bold))?;
+        }
+        let palette: Vec<String> = self.palette.iter().copied().map(hex).collect();
+        let palette: Vec<&str> = palette.iter().map(String::as_str).collect();
+        profile.set_strv("palette", palette)
+    }
+
     pub fn parse(text: &str) -> Result<Self, String> {
         let root: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let root = root.as_object().ok_or("not a JSON object")?;
@@ -100,7 +167,7 @@ impl ColorScheme {
             ("badge-color", self.badge),
             ("bold-color", self.bold),
         ] {
-            set(key, hex(color.unwrap_or(RGBA::BLACK)).into());
+            set(key, hex_or_black(color).into());
         }
         for (key, on) in [
             ("use-theme-colors", self.use_theme_colors),
@@ -117,19 +184,21 @@ impl ColorScheme {
     }
 
     /// Whether both look the same. Colors that are switched off do not count.
+    /// Compares what a file would hold, since profiles can be more precise.
     pub fn same_colors(&self, other: &Self) -> bool {
-        self.palette == other.palette
+        let palette = |scheme: &Self| scheme.palette.iter().copied().map(hex).collect::<Vec<_>>();
+        palette(self) == palette(other)
             && self.use_theme_colors == other.use_theme_colors
             // Tilix has this condition the wrong way round.
-            && (self.use_theme_colors || self.colors == other.colors)
+            && (self.use_theme_colors || self.colors.hex() == other.colors.hex())
             && self.use_highlight == other.use_highlight
-            && (!self.use_highlight || self.highlight == other.highlight)
+            && (!self.use_highlight || self.highlight.hex() == other.highlight.hex())
             && self.use_cursor == other.use_cursor
-            && (!self.use_cursor || self.cursor == other.cursor)
+            && (!self.use_cursor || self.cursor.hex() == other.cursor.hex())
             && self.use_badge == other.use_badge
-            && (!self.use_badge || self.badge == other.badge)
+            && (!self.use_badge || hex_or_black(self.badge) == hex_or_black(other.badge))
             && self.use_bold == other.use_bold
-            && (!self.use_bold || self.bold == other.bold)
+            && (!self.use_bold || hex_or_black(self.bold) == hex_or_black(other.bold))
     }
 }
 
@@ -147,7 +216,12 @@ fn color(root: &Map<String, Value>, key: &str) -> Result<Option<RGBA>, String> {
     }
 }
 
-fn hex(color: RGBA) -> String {
+/// Tilix treats colors that a scheme leaves out as black.
+fn hex_or_black(color: Option<RGBA>) -> String {
+    hex(color.unwrap_or(RGBA::BLACK))
+}
+
+pub fn hex(color: RGBA) -> String {
     let byte = |part: f32| (part.clamp(0.0, 1.0) * 255.0).round() as u8;
     format!(
         "#{:02X}{:02X}{:02X}",
@@ -258,6 +332,15 @@ mod tests {
         assert!(
             bad(r##"{"name":"x","use-theme-colors":true,"palette":["#000000"]}"##).contains("16")
         );
+    }
+
+    /// Tilix's default palette has colors that do not fit into a scheme file.
+    #[test]
+    fn precise_colors_match_their_rounded_form() {
+        let mut precise = bundled().remove(0);
+        precise.palette[6] = RGBA::parse("#060698209A9A").unwrap();
+        let saved = ColorScheme::parse(&precise.to_json()).unwrap();
+        assert!(saved.same_colors(&precise));
     }
 
     #[test]

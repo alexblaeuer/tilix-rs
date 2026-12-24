@@ -74,3 +74,8 @@ window.tilix-window.opaque {
 .tilix-sidebar-picture {
     background-color: @theme_base_color;
 }
+
+/* Some themes give buttons in a selected row the color for a dark background. */
+.tilix-preferences .navigation-sidebar row:selected button {
+    color: inherit;
+}
