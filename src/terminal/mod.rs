@@ -435,6 +435,9 @@ impl TerminalPane {
         imp.overlay.set_child(Some(&imp.backdrop));
         imp.overlay.add_overlay(&imp.scrolled);
         imp.overlay.set_measure_overlay(&imp.scrolled, true);
+        // Only the main child passes on its wish for space, and the terminal is not it.
+        imp.overlay.set_hexpand(true);
+        imp.overlay.set_vexpand(true);
 
         self.append(&imp.title_bar);
         self.build_search();
