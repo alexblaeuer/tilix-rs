@@ -1,0 +1,478 @@
+# Parity with Tilix 1.9.7
+
+Source paths are relative to `reference/source/gx/tilix/` unless they start with `source/` or `data/`.
+
+**Status:** `done`, `partial` (reason given), `dropped` (reason given), or `todo` until its milestone is reached.
+`done` means implemented and covered by a test or a run; checks that need a person are listed per milestone at the end.
+
+**Milestones:** 1 one terminal, 2 tiling and sessions, 3 profiles and settings, 4 preferences window,
+5 everyday terminal features, 6 automation, 7 bookmarks/passwords/quake/Nautilus, 8 finish.
+
+## Shortcuts (86)
+
+| Key | Action | Default | D source | M | Status | Notes |
+|---|---|---|---|---|---|---|
+| `app-new-window` | Open a new window | `<Shift><Ctrl>N` | application.d:202 | 2 | todo |  |
+| `app-new-session` | Open a new session | `<Shift><Ctrl>T` | application.d:200 | 2 | todo |  |
+| `app-preferences` | Open preferences | `disabled` | application.d:204 | 4 | todo |  |
+| `app-shortcuts` | Show keyboard shortcuts | `disabled` | application.d:207 | 4 | todo |  |
+| `session-synchronize-input` | Synchronize the input | `disabled` | appwindow.d:637 | 5 | todo |  |
+| `session-close` | Close the current session | `<Shift><Ctrl>Q` | appwindow.d:588 | 2 | todo |  |
+| `session-name` | Edit the session name | `disabled` | appwindow.d:603 | 2 | todo |  |
+| `session-open` | Open a saved session | `<Shift><Ctrl>o` | appwindow.d:594 | 2 | todo |  |
+| `session-save` | Save the current session | `<Shift><Ctrl>s` | appwindow.d:597 | 2 | todo |  |
+| `session-save-as` | Save the current session with new filename | `disabled` | appwindow.d:600 | 2 | todo |  |
+| `session-switch-to-terminal-0` | Switch to terminal 10 | `<Alt>0` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-1` | Switch to terminal 1 | `<Alt>1` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-2` | Switch to terminal 2 | `<Alt>2` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-3` | Switch to terminal 3 | `<Alt>3` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-4` | Switch to terminal 4 | `<Alt>4` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-5` | Switch to terminal 5 | `<Alt>5` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-6` | Switch to terminal 6 | `<Alt>6` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-7` | Switch to terminal 7 | `<Alt>7` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-8` | Switch to terminal 8 | `<Alt>8` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-9` | Switch to terminal 9 | `<Alt>9` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-up` | Switch to the terminal up | `<Alt>Up` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-down` | Switch to the terminal down | `<Alt>Down` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-left` | Switch to the terminal left | `<Alt>Left` | appwindow.d:522 | 2 | todo |  |
+| `session-switch-to-terminal-right` | Switch to the terminal right | `<Alt>Right` | appwindow.d:522 | 2 | todo |  |
+| `session-resize-terminal-up` | Resize the terminal up | `<Shift><Alt>Up` | appwindow.d:548 | 2 | todo |  |
+| `session-resize-terminal-down` | Resize the terminal down | `<Shift><Alt>Down` | appwindow.d:548 | 2 | todo |  |
+| `session-resize-terminal-left` | Resize the terminal left | `<Shift><Alt>Left` | appwindow.d:548 | 2 | todo |  |
+| `session-resize-terminal-right` | Resize the terminal right | `<Shift><Alt>Right` | appwindow.d:548 | 2 | todo |  |
+| `session-add-right` | Add terminal right | `<Ctrl><Alt>r` | appwindow.d:559 | 2 | todo |  |
+| `session-add-down` | Add terminal down | `<Ctrl><Alt>d` | appwindow.d:564 | 2 | todo |  |
+| `session-add-auto` | Add terminal automatically | `<Ctrl><Alt>a` | appwindow.d:569 | 2 | todo |  |
+| `win-view-sidebar` | View session sidebar | `F12` | appwindow.d:489 | 2 | todo |  |
+| `win-switch-to-session-0` | Switch to session 10 | `<Ctrl><Alt>0` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-1` | Switch to session 1 | `<Ctrl><Alt>1` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-2` | Switch to session 2 | `<Ctrl><Alt>2` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-3` | Switch to session 3 | `<Ctrl><Alt>3` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-4` | Switch to session 4 | `<Ctrl><Alt>4` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-5` | Switch to session 5 | `<Ctrl><Alt>5` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-6` | Switch to session 6 | `<Ctrl><Alt>6` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-7` | Switch to session 7 | `<Ctrl><Alt>7` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-8` | Switch to session 8 | `<Ctrl><Alt>8` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-session-9` | Switch to session 9 | `<Ctrl><Alt>9` | appwindow.d:450 | 2 | todo |  |
+| `win-switch-to-next-session` | Switch to next session | `<Ctrl>Page_Down` | appwindow.d:462 | 2 | todo |  |
+| `win-switch-to-previous-session` | Switch to previous session | `<Ctrl>Page_Up` | appwindow.d:465 | 2 | todo |  |
+| `win-reorder-previous-session` | Reorder to previous session | `<Ctrl><Shift>Page_Up` | appwindow.d:469 | 2 | todo |  |
+| `win-reorder-next-session` | Reorder to next session | `<Ctrl><Shift>Page_Down` | appwindow.d:473 | 2 | todo |  |
+| `win-fullscreen` | Toggle fullscreen mode | `F11` | appwindow.d:477 | 2 | todo |  |
+| `session-switch-to-next-terminal` | Switch to next terminal | `<Ctrl>Tab` | appwindow.d:576 | 2 | todo |  |
+| `session-switch-to-previous-terminal` | Switch to previous terminal | `<Ctrl><Shift>Tab` | appwindow.d:581 | 2 | todo |  |
+| `terminal-find` | Find | `<Ctrl><Shift>f` | terminal/terminal.d:494 | 5 | todo |  |
+| `terminal-find-next` | Find next | `<Ctrl><Shift>g` | terminal/terminal.d:506 | 5 | todo |  |
+| `terminal-find-previous` | Find previous | `<Ctrl><Shift>h` | terminal/terminal.d:500 | 5 | todo |  |
+| `terminal-layout` | Layout options | `disabled` | terminal/terminal.d:615 | 5 | todo |  |
+| `terminal-close` | Close terminal | `<Shift><Ctrl>W` | terminal/terminal.d:636 | 2 | todo |  |
+| `terminal-maximize` | Maximize terminal | `<Shift><Ctrl>X` | terminal/terminal.d:633 | 2 | todo |  |
+| `terminal-profile-preference` | Current profile preferences | `disabled` | terminal/terminal.d:737 | 4 | todo |  |
+| `terminal-read-only` | Toggle read only | `disabled` | terminal/terminal.d:646 | 5 | todo |  |
+| `terminal-reset` | Reset the terminal | `disabled` | terminal/terminal.d:669 | 1 | todo |  |
+| `terminal-reset-and-clear` | Reset and clear the terminal | `disabled` | terminal/terminal.d:676 | 1 | todo |  |
+| `terminal-copy` | Copy | `<Ctrl><Shift>c` | terminal/terminal.d:514 | 1 | todo |  |
+| `terminal-copy-as-html` | Copy As HTML | `disabled` | terminal/terminal.d:520 | 1 | todo |  |
+| `terminal-paste` | Paste | `<Ctrl><Shift>v` | terminal/terminal.d:527 | 1 | todo |  |
+| `terminal-paste-primary` | Paste selection | `<Shift>Insert` | terminal/terminal.d:544 | 1 | todo |  |
+| `terminal-advanced-paste` | Advanced paste | `disabled` | terminal/terminal.d:561 | 5 | todo |  |
+| `terminal-select-all` | Select all | `<Ctrl><Shift>a` | terminal/terminal.d:577 | 1 | todo |  |
+| `terminal-unselect-all` | Unselect all | `disabled` | terminal/terminal.d:578 | 1 | todo |  |
+| `terminal-zoom-in` | Zoom in | `<Ctrl>plus` | terminal/terminal.d:593 | 1 | todo |  |
+| `terminal-zoom-out` | Zoom out | `<Ctrl>minus` | terminal/terminal.d:596 | 1 | todo |  |
+| `terminal-zoom-normal` | Zoom normal size | `<Ctrl>0` | terminal/terminal.d:599 | 1 | todo |  |
+| `terminal-save` | Save terminal contents | `disabled` | terminal/terminal.d:734 | 5 | todo |  |
+| `terminal-insert-number` | Insert terminal number | `disabled` | terminal/terminal.d:700 | 5 | todo |  |
+| `terminal-insert-password` | Insert password | `disabled` | terminal/terminal.d:710 | 7 | todo |  |
+| `terminal-title-style` | Cycle title style | `disabled` | terminal/terminal.d:604 | 3 | todo |  |
+| `terminal-select-bookmark` | Select bookmark | `<Ctrl><Shift>b` | terminal/terminal.d:769 | 7 | todo |  |
+| `terminal-add-bookmark` | Add bookmark | `disabled` | terminal/terminal.d:764 | 7 | todo |  |
+| `terminal-scroll-up` | Scroll up | `<Ctrl><Shift>Up` | terminal/terminal.d:774 | 1 | todo |  |
+| `terminal-scroll-down` | Scroll down | `<Ctrl><Shift>Down` | terminal/terminal.d:779 | 1 | todo |  |
+| `terminal-page-up` | Page up | `<Shift>Page_Up` | terminal/terminal.d:784 | 1 | todo |  |
+| `terminal-page-down` | Page down | `<Shift>Page_Down` | terminal/terminal.d:789 | 1 | todo |  |
+| `terminal-monitor-silence` | Monitor silence | `disabled` | terminal/terminal.d:655 | 6 | todo |  |
+| `terminal-sync-input-override` | Override input synchronization | `disabled` | terminal/terminal.d:687 | 5 | todo |  |
+| `terminal-file-browser` | Open file browser | `disabled` | terminal/terminal.d:661 | 5 | todo |  |
+| `terminal-next-prompt` | Next prompt | `disabled` | terminal/terminal.d:568 | 6 | todo | Prompt rows recorded on Enter; stock VTE has no screen-change signal |
+| `terminal-previous-prompt` | Previous prompt | `disabled` | terminal/terminal.d:571 | 6 | todo | Prompt rows recorded on Enter; stock VTE has no screen-change signal |
+| `terminal-toggle-margin` | Toggle margin | `<Ctrl><Alt>m` | terminal/terminal.d:794 | 6 | todo |  |
+| `nautilus-open` | Open in Tilix | `<Ctrl><Alt>t` | data/nautilus/open-tilix.py | 7 | dropped | Nautilus 43+ removed the LocationWidgetProvider API it needs |
+
+## Actions without a shortcut key
+
+| Action | Behaviour | D source | M | Status | Notes |
+|---|---|---|---|---|---|
+| `app.activate-session`, `app.activate-terminal` | Raise a session/terminal from a notification | application.d:167 | 6 | todo |  |
+| `app.about` | About dialog | application.d:167 | 1 | todo |  |
+| `app.quit` | Quit, prompting once for all windows | application.d:167 | 2 | todo |  |
+| `app.command` | Never registered in Tilix | application.d:738 | - | dropped | Dead code in Tilix |
+| `win.view-session-switcher` | Open sidebar as switcher | appwindow.d:145 | 2 | todo |  |
+| `terminal.profile-select` | Switch profile; also target of each profile's own shortcut | terminal/terminal.d:453 | 3 | todo |  |
+| `terminal.encoding-select`, `terminal.encoding-preference` | Pick encoding / open Encoding page | terminal/terminal.d:472 | 5 | todo |  |
+| `terminal.copy-link`, `terminal.open-link` | Link under pointer | terminal/terminal.d:1805 | 5 | todo |  |
+| Fixed extra accelerators | Shift+Ctrl+Insert pastes, Shift+Insert pastes primary, always | application.d:828 | 1 | todo |  |
+
+## Global settings (67)
+
+| Key | Type | Default | D source | M | Status | Notes |
+|---|---|---|---|---|---|---|
+| `window-state` | i | `0` | appwindow.d:1235 | 3 | todo | Maximized and fullscreen only; GTK 4 does not expose sticky/minimized |
+| `window-save-state` | b | `false` | appwindow.d:1234 | 3 | todo |  |
+| `window-style` | enum Window.Style | `'normal'` | appwindow.d:1670 | 3 | todo |  |
+| `app-title` | s | `'${appName}:${sessionName}'` | appwindow.d:423 | 3 | todo |  |
+| `auto-hide-mouse` | b | `false` | terminal/terminal.d:2371 | 3 | todo |  |
+| `prompt-on-new-session` | b | `false` | appwindow.d:1960 | 2 | todo |  |
+| `prompt-on-close` | b | `true` | appwindow.d:1197 | 2 | todo |  |
+| `prompt-on-close-process` | b | `true` | closedialog.d:46 | 2 | todo |  |
+| `prompt-on-delete-profile` | b | `true` | prefeditor/prefdialog.d:366 | 4 | todo |  |
+| `session-name` | s | `'${title}'` | session.d:767 | 2 | todo |  |
+| `enable-transparency` | b | `true` | appwindow.d:1706 | 3 | todo |  |
+| `terminal-title-style` | enum Tilix.Terminal.Title | `'normal'` | terminal/terminal.d:605 | 3 | todo |  |
+| `terminal-title-show-when-single` | b | `true` | terminal/terminal.d:1288 | 2 | todo |  |
+| `enable-wide-handle` | b | `false` | session.d:198 | 2 | todo |  |
+| `close-with-last-session` | b | `true` | appwindow.d:792 | 2 | todo |  |
+| `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | todo |  |
+| `theme-variant` | enum Tilix.ThemeVariant | `'system'` | application.d:492 | 3 | todo |  |
+| `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | todo |  |
+| `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | todo | Foreground process group polling replaces the patched VTE signal |
+| `menu-accelerator-enabled` | b | `false` | application.d:556 | 3 | todo | GTK setting removed; we bind F10 ourselves |
+| `middle-click-close` | b | `false` | terminal/terminal.d:440 | 5 | todo |  |
+| `control-scroll-zoom` | b | `false` | terminal/terminal.d:2418 | 5 | todo |  |
+| `accelerators-enabled` | b | `true` | application.d:556 | 3 | todo | GTK setting removed; we clear our own accelerators |
+| `unsafe-paste-alert` | b | `true` | terminal/terminal.d:1477 | 5 | todo |  |
+| `paste-strip-first-char` | b | `false` | terminal/terminal.d:1489 | 5 | todo |  |
+| `paste-strip-trailing-whitespace` | b | `false` | terminal/terminal.d:1468 | 5 | todo |  |
+| `paste-advanced-default` | b | `false` | terminal/terminal.d:537 | 5 | todo |  |
+| `copy-on-select` | b | `false` | terminal/terminal.d:1069 | 5 | todo |  |
+| `search-default-match-case` | b | `false` | terminal/search.d:179 | 5 | todo |  |
+| `search-default-match-entire-word` | b | `false` | terminal/search.d:185 | 5 | todo |  |
+| `search-default-match-as-regex` | b | `false` | terminal/search.d:191 | 5 | todo |  |
+| `always-use-regex-in-search` | b | `false` | terminal/search.d:216 | 5 | todo |  |
+| `search-default-wrap-around` | b | `true` | terminal/terminal.d:902 | 5 | todo |  |
+| `encodings` | as | `["UTF-8"]` | terminal/terminal.d:475 | 5 | todo |  |
+| `warn-vte-config-issue` | b | `true` | application.d:821 | 3 | todo |  |
+| `focus-follow-mouse` | b | `false` | terminal/terminal.d:1018 | 5 | todo |  |
+| `background-image` | s | `''` | application.d:332 | 3 | todo |  |
+| `background-image-mode` | enum Tilix.Background.Image.Mode | `'scale'` | appwindow.d:2032 | 3 | todo |  |
+| `background-image-scale` | enum Tilix.Background.Image.Scale | `'bilinear'` | appwindow.d:2047 | 3 | todo | GTK 4 has fewer filters: maps to nearest, linear, trilinear |
+| `password-include-return` | b | `true` | terminal/password.d:236 | 7 | todo |  |
+| `bookmark-include-return` | b | `true` | terminal/terminal.d:1388 | 7 | todo |  |
+| `sidebar-on-right` | b | `false` | sidebar.d:277 | 2 | todo |  |
+| `quake-height-percent` | i | `40` | appwindow.d:1251 | 7 | todo |  |
+| `quake-width-percent` | i | `100` | appwindow.d:1305 | 7 | todo |  |
+| `quake-active-monitor` | b | `true` | appwindow.d:1305 | 7 | todo | X11 only |
+| `quake-specific-monitor` | i | `0` | appwindow.d:1305 | 7 | todo | X11 only |
+| `quake-show-on-all-workspaces` | b | `true` | appwindow.d:1310 | 7 | todo | X11 only |
+| `quake-hide-lose-focus` | b | `false` | appwindow.d:1760 | 7 | todo |  |
+| `quake-hide-lose-focus-delay` | i | `150` | appwindow.d:1776 | 7 | todo |  |
+| `quake-alignment` | enum Tilix.Alignment | `'center'` | appwindow.d:1305 | 7 | todo | X11 only |
+| `quake-hide-headerbar` | b | `false` | appwindow.d:219 | 7 | todo |  |
+| `quake-tab-position` | enum Tilix.Position | `'top'` | appwindow.d:1292 | 7 | todo |  |
+| `quake-keep-on-top` | b | `true` | appwindow.d:1226 | 7 | todo | X11 only |
+| `quake-window-position` | enum Tilix.QuakePosition | `'top'` | appwindow.d:1413 | 7 | todo | X11 only |
+| `advanced-paste-replace-tabs` | b | `false` | terminal/advpaste.d:105 | 5 | todo |  |
+| `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | todo |  |
+| `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | todo |  |
+| `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | todo |  |
+| `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | todo |  |
+| `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | todo |  |
+| `process-monitor` | b | `false` | application.d:504 | 6 | todo |  |
+| `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | todo |  |
+| `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
+| `triggers-lines` | i | `256` | terminal/terminal.d:2392 | 6 | todo |  |
+| `trigger-unlimit-lines` | b | `false` | terminal/terminal.d:2395 | 6 | todo |  |
+| `use-tabs` | b | `false` | application.d:503 | 2 | todo |  |
+| `tab-position` | enum Tilix.Position | `'top'` | appwindow.d:1294 | 2 | todo |  |
+
+## Profile settings (56)
+
+| Key | Type | Default | D source | M | Status | Notes |
+|---|---|---|---|---|---|---|
+| `visible-name` | s | `'Unnamed'` | shortcuts.d:61 | 3 | todo |  |
+| `shortcut` | s | `'disabled'` | application.d:537 | 3 | todo |  |
+| `default-size-columns` | i | `80` | terminal/terminal.d:3826 | 1 | todo |  |
+| `default-size-rows` | i | `24` | terminal/terminal.d:3827 | 1 | todo |  |
+| `cell-height-scale` | d | `1.0` | terminal/terminal.d:2447 | 1 | todo |  |
+| `cell-width-scale` | d | `1.0` | terminal/terminal.d:2452 | 1 | todo |  |
+| `cursor-blink-mode` | enum Tilix.Cursor.BlinkMode | `'system'` | terminal/terminal.d:2352 | 1 | todo |  |
+| `cursor-shape` | enum Tilix.Cursor.Shape | `'block'` | terminal/terminal.d:2245 | 1 | todo |  |
+| `text-blink-mode` | enum Tilix.Text.BlinkMode | `'always'` | terminal/terminal.d:2437 | 1 | todo |  |
+| `terminal-bell` | enum Tilix.Bell.Mode | `'sound'` | terminal/terminal.d:1200 | 5 | todo |  |
+| `allow-bold` | b | `true` | terminal/terminal.d:2239 | 1 | todo |  |
+| `bold-is-bright` | b | `true` | terminal/terminal.d:2442 | 1 | todo |  |
+| `rewrap-on-resize` | b | `true` | terminal/terminal.d:2242 | 1 | todo |  |
+| `use-system-font` | b | `true` | terminal/terminal.d:2358 | 1 | todo |  |
+| `font` | s | `'Monospace12'` | terminal/terminal.d:2358 | 1 | todo |  |
+| `draw-margin` | i | `80` | terminal/terminal.d:2457 | 6 | todo |  |
+| `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | todo |  |
+| `dim-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | todo |  |
+| `foreground-color` | s | `'#00FF00'` | terminal/terminal.d:2248 | 1 | todo |  |
+| `background-color` | s | `'#000000'` | terminal/terminal.d:2248 | 1 | todo |  |
+| `cursor-colors-set` | b | `false` | terminal/terminal.d:2306 | 1 | todo |  |
+| `cursor-background-color` | s | `'#000000'` | terminal/terminal.d:2306 | 1 | todo |  |
+| `cursor-foreground-color` | s | `'#ffffff'` | terminal/terminal.d:2306 | 1 | todo |  |
+| `highlight-colors-set` | b | `false` | terminal/terminal.d:2295 | 1 | todo |  |
+| `highlight-background-color` | s | `'#000000'` | terminal/terminal.d:2295 | 1 | todo |  |
+| `highlight-foreground-color` | s | `'#ffffff'` | terminal/terminal.d:2295 | 1 | todo |  |
+| `palette` | as | `["#2E2E34343636","#CCCC0...` | terminal/terminal.d:2248 | 1 | todo |  |
+| `use-theme-colors` | b | `true` | terminal/terminal.d:2248 | 1 | todo |  |
+| `show-scrollbar` | b | `true` | terminal/terminal.d:2317 | 1 | todo |  |
+| `scrollback-lines` | i | `8192` | terminal/terminal.d:2336 | 1 | todo |  |
+| `scrollback-unlimited` | b | `false` | terminal/terminal.d:2336 | 1 | todo |  |
+| `scroll-on-keystroke` | b | `true` | terminal/terminal.d:1451 | 1 | todo |  |
+| `scroll-on-output` | b | `false` | terminal/terminal.d:2329 | 1 | todo |  |
+| `backspace-binding` | enum Tilix.EraseBinding | `'ascii-delete'` | terminal/terminal.d:2340 | 1 | todo |  |
+| `delete-binding` | enum Tilix.EraseBinding | `'delete-sequence'` | terminal/terminal.d:2343 | 1 | todo |  |
+| `cjk-utf8-ambiguous-width` | enum Tilix.CJKWidth | `'narrow'` | terminal/terminal.d:2349 | 1 | todo |  |
+| `terminal-title` | s | `'${id}:${title}'` | terminal/terminal.d:621 | 3 | todo |  |
+| `select-by-word-chars` | s | `'-,./?%&#:_'` | terminal/terminal.d:2433 | 1 | todo |  |
+| `exit-action` | enum Tilix.ExitAction | `'close'` | terminal/terminal.d:1780 | 1 | todo |  |
+| `login-shell` | b | `false` | terminal/terminal.d:2729 | 1 | todo |  |
+| `use-custom-command` | b | `false` | terminal/terminal.d:2724 | 1 | todo |  |
+| `custom-command` | s | `''` | terminal/terminal.d:2725 | 1 | todo |  |
+| `encoding` | s | `'UTF-8'` | terminal/terminal.d:756 | 1 | todo |  |
+| `automatic-switch` | as | `[]` | prefeditor/profileeditor.d:1400 | 6 | todo |  |
+| `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | todo |  |
+| `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
+| `badge-text` | s | `''` | terminal/terminal.d:620 | 6 | todo |  |
+| `badge-color` | s | `'#ffffff'` | terminal/terminal.d:2403 | 6 | todo |  |
+| `badge-color-set` | b | `false` | terminal/terminal.d:2403 | 6 | todo |  |
+| `badge-position` | enum Tilix.Quadrant | `'northeast'` | terminal/terminal.d:2415 | 6 | todo |  |
+| `badge-use-system-font` | b | `true` | terminal/terminal.d:2463 | 6 | todo |  |
+| `badge-font` | s | `'Monospace12'` | terminal/terminal.d:2463 | 6 | todo |  |
+| `notify-silence-enabled` | b | `false` | terminal/terminal.d:3781 | 6 | todo |  |
+| `notify-silence-threshold` | i | `0` | terminal/terminal.d:2430 | 6 | todo |  |
+| `bold-color` | s | `'#ffffff'` | terminal/terminal.d:2287 | 1 | todo |  |
+| `bold-color-set` | b | `false` | terminal/terminal.d:2199 | 1 | todo |  |
+
+## Profile list settings (2)
+
+| Key | Type | Default | D source | M | Status | Notes |
+|---|---|---|---|---|---|---|
+| `list` | as | `[]` | preferences.d:162 | 1 | todo |  |
+| `default` | s | `''` | preferences.d:161 | 1 | todo |  |
+
+## Command line
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| `-w, --working-directory` | cmdparams.d:114 | 1 | todo |  |
+| `-p, --profile` | cmdparams.d:180 | 3 | todo |  |
+| `-t, --title` | cmdparams.d:180 | 3 | todo |  |
+| `-s, --session` | appwindow.d:1816 | 2 | todo |  |
+| `-a, --action` | application.d:621 | 8 | todo |  |
+| `-e, --command` | source/app.d:66 | 1 | todo |  |
+| `-x` | source/app.d:66 | 1 | todo | Alias of -e, not in help |
+| `--maximize` | appwindow.d:1216 | 3 | todo |  |
+| `--minimize` | appwindow.d:1216 | 3 | todo | A request the compositor may ignore |
+| `--full-screen` | appwindow.d:1216 | 3 | todo |  |
+| `--window-style` | appwindow.d:214 | 3 | todo |  |
+| `--focus-window` | application.d:409 | 3 | todo |  |
+| `--new-process` | application.d:705 | 8 | todo |  |
+| `-g, --group` | application.d:705 | 8 | todo |  |
+| `--preferences` | application.d:395 | 4 | todo |  |
+| `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | todo |  |
+| `--geometry position` | appwindow.d:1257 | 7 | todo | X11 only: GTK 4 and Wayland cannot place windows |
+| `-q, --quake` | application.d:397 | 7 | todo | Wayland: undecorated window placed by the compositor |
+| `-v, --version` | source/app.d:174 | 1 | todo |  |
+| `--terminalUUID (hidden)` | source/app.d:128 | 8 | todo | Filled from TILIX_ID |
+| Rejected: --session with profile/directory/command | cmdparams.d:187 | 2 | todo | exit 1 |
+| Rejected: --action with nothing running | cmdparams.d:194 | 8 | todo | exit 2 |
+| Rejected: --quake with maximize/minimize/geometry | cmdparams.d:216 | 7 | todo | exit 3 |
+
+## Application and D-Bus
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Single instance, second launch follows new-instance-mode | application.d:409 | 3 | todo |  |
+| D-Bus activation and service file | data/dbus/ | 8 | todo |  |
+| Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | todo |  |
+| About dialog | application.d:167 | 1 | todo |  |
+| Shortcuts window (86 entries) | application.d:167 | 4 | todo |  |
+| VTE configuration warning | application.d:880 | 5 | todo |  |
+| Theme variant, follows system dark mode live | application.d:485 | 3 | todo |  |
+| Background image (scale, tile, center, stretch) behind the session | session.d:1005 | 3 | todo | Widget below transparent terminals instead of a draw signal |
+| Theme-specific CSS (Ambiance, Radiance, Arc, Lavender, Adwaita) | application.d:469 | - | dropped | Targets GTK 3 themes |
+| 47 translations | po/ | - | dropped | Owner decision; strings stay wrapped for later |
+| Read-only import of existing Tilix settings | new | 3 | todo | Not in Tilix |
+| Man page, install/uninstall scripts | data/man/, install.sh | 8 | todo |  |
+| Flatpak host shell | terminal/terminal.d:2828 | 8 | todo |  |
+
+## Windows, sessions and layout
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Header bar: session count, new session, split buttons, find, menu | appwindow.d:311 | 2 | todo |  |
+| Window menu | appwindow.d:681 | 2 | todo |  |
+| Editable window title | customtitle.d:110 | 5 | todo |  |
+| Window styles: normal, no CSD, no toolbar, borderless | appwindow.d:214 | 3 | todo |  |
+| Split right / down / auto | session.d:1491 | 2 | todo |  |
+| Panes keep ratio on window resize | session.d:1631 | 2 | todo | Custom ratio-based split widget |
+| Double-click handle evens out panes | session.d:200 | 2 | todo |  |
+| Keyboard resize, 10 px | session.d:1315 | 2 | todo |  |
+| Directional, numbered, next/previous focus | session.d:1386 | 2 | todo |  |
+| Maximize and restore a pane | session.d:1438 | 2 | todo |  |
+| Closing focuses the most recently used pane | session.d:1438 | 2 | todo |  |
+| Sidebar with live thumbnails, 1-9 keys, reorder | sidebar.d:139 | 2 | todo | WidgetPaintable; cached image for hidden sessions |
+| Tab mode, four positions, reorder, rename | appwindow.d:755 | 2 | todo |  |
+| Session naming, prompt on new | appwindow.d:1943 | 2 | todo |  |
+| Save, Save As, Open (several files) | appwindow.d:1564 | 2 | todo |  |
+| Recent session files | appwindow.d:866 | 2 | todo | Tilix stores the list but never shows it |
+| Close prompt with process tree | closedialog.d | 2 | todo |  |
+| Quit prompt for all windows | application.d:167 | 2 | todo |  |
+| Session notification counts | appwindow.d:1159 | 6 | todo |  |
+
+## Drag and drop
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Drag title bar or Alt+drag to a pane quadrant | terminal/terminal.d:3142 | 2 | todo |  |
+| Drop hint highlight | terminal/terminal.d:3192 | 2 | todo | Overlay widget |
+| Move across sessions and windows | terminal/terminal.d:3142 | 2 | todo |  |
+| Detach by dropping outside | terminal/terminal.d:3283 | 2 | todo | Uses drag-cancel; new window is placed by the desktop. A Detach menu item is added |
+| Drag sidebar row or tab to another window | sidebar.d:139 | 2 | todo |  |
+| Drop files (quoted) or text | terminal/terminal.d:3390 | 5 | todo |  |
+| Drop a color to change the profile background | terminal/terminal.d:3433 | 5 | todo |  |
+
+## Terminal
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Shell lookup, login shell, custom command | terminal/terminal.d:2667 | 1 | todo |  |
+| Exit action: close, restart, hold with Relaunch bar | terminal/terminal.d:1780 | 1 | todo |  |
+| Spawn error bar | terminal/terminal.d:2636 | 1 | todo |  |
+| Title bar: menu, close, maximize, sync, read-only, new-output, bell icons | terminal/terminal.d:348 | 2 | todo |  |
+| Title menu | terminal/terminal.d:826 | 5 | todo |  |
+| Context menu | terminal/terminal.d:1805 | 5 | todo |  |
+| Zoom in 0.1 steps | terminal/terminal.d:3730 | 1 | todo |  |
+| Ctrl+scroll zoom | terminal/terminal.d:1753 | 5 | todo |  |
+| Middle-click paste, copy on select | terminal/terminal.d:1066 | 5 | todo |  |
+| Unsafe paste warning | terminal/terminal.d:1433 | 5 | todo |  |
+| Advanced paste dialog | terminal/advpaste.d | 5 | todo |  |
+| Ctrl+C bound to copy sends ^C without a selection | terminal/terminal.d:1025 | 5 | todo |  |
+| Search bar | terminal/search.d | 5 | todo |  |
+| Links: OSC 8, URL, email, VoIP, news/man | terminal/regex.d:140 | 5 | todo |  |
+| Custom links | terminal/terminal.d:2580 | 5 | todo |  |
+| Synchronized input | terminal/terminal.d:4012 | 5 | todo | Forwards VTE commit text; GTK 4 cannot replay key events |
+| Read-only, save output, reset, insert number | terminal/terminal.d:492 | 5 | todo |  |
+| Layout options dialog | terminal/layout.d | 5 | todo |  |
+| Show file browser | terminal/terminal.d:665 | 5 | todo |  |
+| Unfocused dimming | terminal/terminal.d:2189 | 3 | todo |  |
+| Badges | terminal/terminal.d:3478 | 6 | todo |  |
+| Margin line | terminal/terminal.d:3504 | 6 | todo |  |
+| Triggers: UpdateState, ExecuteCommand, SendNotification, UpdateTitle, PlayBell, SendText, InsertPassword, UpdateBadge, RunProcess | terminal/terminal.d:1590 | 6 | todo | Full-screen programs detected heuristically |
+| Command-finished notification | terminal/terminal.d:947 | 6 | todo | Foreground process polling |
+| Silence monitor | terminal/terminal.d:977 | 6 | todo |  |
+| Automatic profile switching | preferences.d:465 | 6 | todo |  |
+| Process monitor for ${process} | terminal/monitor.d | 6 | todo |  |
+| Password manager | terminal/password.d | 7 | todo | Own keyring schema |
+
+## Title and badge variables
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| `${title}` | constants.d:122 | 1 | todo |  |
+| `${iconTitle}` | constants.d:123 | 1 | todo | Deprecated in VTE, still present in 0.76 |
+| `${id}` | constants.d:124 | 1 | todo |  |
+| `${directory}` | constants.d:125 | 1 | todo |  |
+| `${columns}` | constants.d:126 | 1 | todo |  |
+| `${rows}` | constants.d:127 | 1 | todo |  |
+| `${hostname}` | constants.d:128 | 1 | todo |  |
+| `${username}` | constants.d:129 | 1 | todo |  |
+| `${process}` | constants.d:130 | 6 | todo |  |
+| `${status.readonly}` | constants.d:131 | 5 | todo |  |
+| `${status.silence}` | constants.d:132 | 5 | todo |  |
+| `${status.input-sync}` | constants.d:133 | 5 | todo |  |
+| `${terminalCount}` | constants.d:167 | 2 | todo |  |
+| `${terminalNumber}` | constants.d:168 | 2 | todo |  |
+| `${activeTerminalTitle}` | constants.d:169 | 2 | todo |  |
+| `${appName}` | constants.d:184 | 2 | todo |  |
+| `${sessionName}` | constants.d:185 | 2 | todo |  |
+| `${sessionNumber}` | constants.d:186 | 2 | todo |  |
+| `${sessionCount}` | constants.d:187 | 2 | todo |  |
+
+## Preferences and dialogs
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Global page | prefeditor/prefdialog.d:1521 | 4 | todo |  |
+| Appearance page | prefeditor/prefdialog.d:1155 | 4 | todo |  |
+| Quake page | prefeditor/prefdialog.d:1337 | 4 | todo | Settings without effect are disabled on Wayland |
+| Bookmarks page | prefeditor/bookmarkeditor.d:38 | 4 | todo | Needs bookmarks from M7 |
+| Shortcuts page with search and conflict handling | prefeditor/prefdialog.d:769 | 4 | todo |  |
+| Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | todo |  |
+| Advanced page | prefeditor/prefdialog.d:1661 | 4 | todo |  |
+| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | todo |  |
+| Create, clone, delete, set default profile | preferences.d:328 | 4 | todo |  |
+| Color scheme list and export | prefeditor/profileeditor.d:943 | 4 | todo |  |
+| Custom links editor | prefeditor/advdialog.d:197 | 4 | todo |  |
+| Triggers editor | prefeditor/advdialog.d:367 | 4 | todo |  |
+| Title editor with variables menu | prefeditor/titleeditor.d:100 | 4 | todo |  |
+
+## Bookmarks and Nautilus
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Types: folder, path, command, remote (SSH, Telnet, FTP, SFTP) | bookmark/manager.d:227 | 7 | todo |  |
+| Chooser and Add Bookmark | bookmark/bmchooser.d | 7 | todo |  |
+| Nautilus menu entries | data/nautilus/open-tilix.py | 7 | todo |  |
+
+## File formats and environment
+
+| Feature | D source | M | Status | Notes |
+|---|---|---|---|---|
+| Session JSON, both directions | session.d:830 | 2 | todo |  |
+| Color scheme JSON | colorschemes.d:172 | 3 | todo |  |
+| bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
+| Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | todo |  |
+| `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | todo |  |
+| `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | todo |  |
+| Proxy variables | terminal/terminal.d:3097 | 1 | todo |  |
+| OSC 7 script `tilix_int.sh` | data/scripts/tilix_int.sh | 8 | todo |  |
+
+## Tilix bugs
+
+Fixed by default; file formats stay compatible.
+
+| Bug | D source | M | Decision | Status |
+|---|---|---|---|---|
+| Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands | todo |
+| Rejected option combinations still open a window | cmdparams.d:208 | 2 | fix | todo |
+| Scheme matching compares fg/bg only when theme colors are on | colorschemes.d:106 | 3 | fix | todo |
+| New bookmarks always saved as SSH | bookmark/bmeditor.d:455 | 7 | fix | todo |
+| Bookmarks saved only at exit | application.d:547 | 7 | fix | todo |
+| Tab close button skips the process prompt | appwindow.d:755 | 2 | fix | todo |
+| Trigger ${...} values freeze at first use | terminal/terminal.d:1685 | 6 | fix | todo |
+| `$1` replaced inside `$10` | terminal/regex.d:158 | 5 | fix | todo |
+| Bracketed paste lost in synchronized panes | terminal/terminal.d:4031 | 5 | fix | todo |
+| Deferred bell reappears on each session switch | terminal/terminal.d:3935 | 5 | fix | todo |
+| Loaded read-only terminal shows no lock | terminal/terminal.d:4095 | 5 | fix | todo |
+| Save dialog default name logic reversed | terminal/terminal.d:3680 | 5 | fix | todo |
+| Proxy URL with credentials starts with a stray @ | terminal/terminal.d:3112 | 1 | fix | todo |
+| Advanced paste label says spaces to tabs | terminal/advpaste.d:104 | 5 | fix | todo |
+| Search focus-out wired to focus-in | terminal/search.d:273 | 5 | fix | todo |
+| Search arrow tooltips swapped | terminal/search.d:140 | 5 | fix | todo |
+| Deleted passwords reappear when filtering | terminal/password.d:224 | 7 | fix | todo |
+| Custom links always caseless when reading groups | terminal/regex.d:217 | 5 | fix | todo |
+| Flatpak drops variables containing = | terminal/terminal.d:2911 | 8 | fix | todo |
+| New-output icon only works with triggers defined | terminal/terminal.d:1627 | 2 | fix | todo |
+| Changing session-name renames every open session | session.d:767 | 3 | fix: only sessions still using the template | todo |
+| Sidebar key 0 selects the 11th session | sidebar.d:221 | 2 | fix | todo |
+| Sidebar and page order differ after dragging down | sidebar.d:139 | 2 | fix | todo |
+| Overwrite check runs before .json is added | appwindow.d:1564 | 2 | fix | todo |
+| Integer `ratio` makes a session fail to load | session.d:915 | 2 | fix on read; always write a decimal for Tilix | todo |
+| Loading a file twice duplicates UUIDs | session.d:868 | 2 | fix | todo |
+| Shortcut reset skips conflict check | prefeditor/prefdialog.d:822 | 4 | fix | todo |
+| Closing the conflict dialog overwrites | prefeditor/prefdialog.d:928 | 4 | fix | todo |
+| Cell spacing reset never resets height | prefeditor/profileeditor.d:330 | 4 | fix | todo |
+| Cloned profile keeps the same shortcut | preferences.d:371 | 4 | fix | todo |
+| "Do not show again" saved on Cancel | source/gx/gtk/dialog.d:98 | 4 | fix | todo |
+| Trigger without an action fails on Apply | prefeditor/advdialog.d:373 | 4 | fix | todo |
+| Bookmark folder can be dropped into itself | bookmark/bmtreeview.d:180 | 7 | fix | todo |
+| Session `position` is a percentage of the whole session | session.d:858 | 2 | keep: file format | todo |
+| `-e` command saved and re-run on load | session.d:830 | 2 | keep: file format | todo |
+
+## Manual checks
+
+Added as each milestone lands.
