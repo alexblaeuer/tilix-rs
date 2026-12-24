@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 use gio::prelude::*;
 use glib::{OptionArg, OptionFlags};
 
-use crate::profile;
 use crate::session::TerminalRecord;
+use crate::window::Offset;
+use crate::{profile, shell};
 
 /// What one invocation asked for.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -24,10 +25,20 @@ pub struct Options {
     pub title: Option<String>,
     pub window_style: Option<String>,
     pub window_state: Option<WindowState>,
-    /// Columns and rows of the first terminal.
-    pub geometry: Option<(u32, u32)>,
+    pub geometry: Option<Geometry>,
     pub focus_window: bool,
     pub preferences: bool,
+    /// Show or hide the window in quake mode.
+    pub quake: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Geometry {
+    /// Size of the first terminal.
+    pub columns: u32,
+    pub rows: u32,
+    /// Horizontal and vertical place of the window.
+    pub position: Option<(Offset, Offset)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -127,7 +138,7 @@ pub fn add_options(app: &gtk::Application) {
             "geometry",
             '\0',
             OptionArg::String,
-            "Set the window size; for example: 80x24 (COLSxROWS)",
+            "Set the window size; for example: 80x24, or 80x24+200+200 (COLSxROWS+X+Y)",
             Some("GEOMETRY"),
         ),
         (
@@ -135,6 +146,13 @@ pub fn add_options(app: &gtk::Application) {
             '\0',
             OptionArg::None,
             "Show the Tilix-rs preferences dialog directly",
+            None,
+        ),
+        (
+            "quake",
+            'q',
+            OptionArg::None,
+            "Opens a window in quake mode or toggles existing quake mode window visibility",
             None,
         ),
         (
@@ -178,6 +196,17 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> 
              option, please choose one or the other\n",
         );
         return Err(1);
+    }
+    let quake = dict.contains("quake");
+    if quake
+        && ["maximize", "minimize", "geometry"]
+            .iter()
+            .any(|key| dict.contains(key))
+    {
+        command_line.printerr_literal(
+            "You cannot use the quake mode with maximize, minimize or geometry parameters\n",
+        );
+        return Err(3);
     }
     // Tilix ignores a wrong name silently.
     let profile = text("profile").and_then(|name| {
@@ -228,23 +257,39 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> 
         geometry,
         focus_window: dict.contains("focus-window"),
         preferences: dict.contains("preferences"),
+        quake,
     })
 }
 
-/// Reads COLSxROWS, optionally followed by a position like +10-20. The position
-/// is not used: GTK 4 cannot place windows.
-fn parse_geometry(text: &str) -> Option<(u32, u32)> {
+/// Reads COLSxROWS, optionally followed by a position like +10-20, where a minus
+/// counts from the right or the bottom.
+fn parse_geometry(text: &str) -> Option<Geometry> {
     let (columns, rest) = text.split_once('x')?;
     let end = rest.find(['+', '-']).unwrap_or(rest.len());
     let (rows, position) = rest.split_at(end);
-    let valid = position.is_empty()
-        || position.split_inclusive(['+', '-']).skip(1).count() == 2
-            && position
-                .split(['+', '-'])
-                .skip(1)
-                .all(|n| n.parse::<u32>().is_ok());
-    let size = (columns.parse().ok()?, rows.parse().ok()?);
-    (valid && size.0 > 0 && size.1 > 0).then_some(size)
+    let position = if position.is_empty() {
+        None
+    } else {
+        let second = position[1..].find(['+', '-'])? + 1;
+        let (x, y) = position.split_at(second);
+        Some((parse_offset(x)?, parse_offset(y)?))
+    };
+    let (columns, rows) = (columns.parse().ok()?, rows.parse().ok()?);
+    (columns > 0 && rows > 0).then_some(Geometry {
+        columns,
+        rows,
+        position,
+    })
+}
+
+fn parse_offset(text: &str) -> Option<Offset> {
+    let (sign, digits) = text.split_at_checked(1)?;
+    // The sign belongs to the edge, so there cannot be another one.
+    let distance: u16 = digits.parse().ok().filter(|_| !digits.starts_with('+'))?;
+    Some(Offset {
+        from_end: sign == "-",
+        distance: distance.into(),
+    })
 }
 
 /// Everything after `-e` or `-x` is the command, which GOption cannot express.
@@ -260,7 +305,7 @@ pub fn fold_command(args: Vec<String>) -> Vec<String> {
         [single] => single.clone(),
         many => many
             .iter()
-            .map(|a| quote_if_needed(a))
+            .map(|a| shell::quote(a))
             .collect::<Vec<_>>()
             .join(" "),
     };
@@ -268,15 +313,6 @@ pub fn fold_command(args: Vec<String>) -> Vec<String> {
     folded.push("-e".to_owned());
     folded.push(command);
     folded
-}
-
-fn quote_if_needed(arg: &str) -> String {
-    let plain = |c: char| c.is_alphanumeric() || "-_./=:,+@%".contains(c);
-    if !arg.is_empty() && arg.chars().all(plain) {
-        arg.to_owned()
-    } else {
-        format!("'{}'", arg.replace('\'', r"'\''"))
-    }
 }
 
 /// Expands `~`, `$VAR` and `${VAR}`, then resolves against the caller's directory.
@@ -361,9 +397,33 @@ mod tests {
 
     #[test]
     fn geometry() {
-        assert_eq!(parse_geometry("80x24"), Some((80, 24)));
-        assert_eq!(parse_geometry("100x30+5-10"), Some((100, 30)));
-        for bad in ["", "80", "0x24", "80xa", "80x24+5", "80x24+5+", "80x24+a+b"] {
+        let offset = |from_end, distance| Offset { from_end, distance };
+        let geometry = |columns, rows, position| Geometry {
+            columns,
+            rows,
+            position,
+        };
+        assert_eq!(parse_geometry("80x24"), Some(geometry(80, 24, None)));
+        assert_eq!(
+            parse_geometry("100x30+5-10"),
+            Some(geometry(
+                100,
+                30,
+                Some((offset(false, 5), offset(true, 10)))
+            ))
+        );
+        assert!(parse_geometry("80x24-0-0").is_some());
+        for bad in [
+            "",
+            "80",
+            "0x24",
+            "80xa",
+            "80x24+5",
+            "80x24+5+",
+            "80x24+a+b",
+            "80x24+1+2+3",
+            "80x24++1+2",
+        ] {
             assert_eq!(parse_geometry(bad), None, "{bad}");
         }
     }

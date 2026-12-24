@@ -14,9 +14,11 @@ use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
 use super::TerminalPane;
+use super::location::is_local_host;
+use crate::bookmark::{self, Kind, Remote};
 use crate::prefs::title_entry::{Scope, with_variables};
-use crate::settings;
 use crate::window::dialogs;
+use crate::{password, settings};
 
 const BELL_TIME: Duration = Duration::from_secs(5);
 const DEFAULT_OUTPUT_NAME: &str = "output.txt";
@@ -105,6 +107,57 @@ impl TerminalPane {
         );
         window.present();
         title.grab_focus();
+    }
+
+    // Assistants
+
+    /// Types a password from the keyring.
+    pub(super) fn ask_password(&self) {
+        password::show(
+            self.window().as_ref(),
+            glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |text| pane.insert(text)
+            ),
+        );
+    }
+
+    /// Types the command of a bookmark.
+    pub(super) fn ask_bookmark(&self) {
+        bookmark::dialogs::choose(
+            self.window().as_ref(),
+            false,
+            glib::clone!(
+                #[weak(rename_to = pane)]
+                self,
+                move |bookmark| {
+                    let enter = pane.global().boolean("bookmark-include-return");
+                    let end = if enter { "\r" } else { "" };
+                    pane.insert(&(bookmark.terminal_command() + end));
+                }
+            ),
+        );
+    }
+
+    fn insert(&self, text: &str) {
+        self.here_and_synchronized(|pane| pane.feed(text));
+        self.grab_focus();
+    }
+
+    /// Adds a bookmark for the place this terminal is at.
+    pub(super) fn ask_new_bookmark(&self) {
+        let place = self.imp().location.borrow().current().clone();
+        let kind = if is_local_host(&place.host) {
+            Kind::Path(self.local_directory().to_string_lossy().into_owned())
+        } else {
+            Kind::Remote(Remote {
+                host: place.host,
+                user: place.user,
+                ..Remote::default()
+            })
+        };
+        bookmark::dialogs::add(self.window().as_ref(), Some(kind), None, |_| {});
     }
 
     /// Saves the whole scrollback as text.

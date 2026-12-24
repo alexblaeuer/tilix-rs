@@ -6,9 +6,11 @@
 
 pub mod dialogs;
 mod files;
+mod quake;
 mod sidebar;
 mod tab_label;
 mod title_editor;
+mod x11;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
@@ -20,6 +22,8 @@ use gtk::subclass::prelude::*;
 use self::dialogs::ProcessTree;
 use self::sidebar::Sidebar;
 use self::tab_label::TabLabel;
+pub use self::x11::Offset;
+use self::x11::X11Window;
 use crate::cli::{Options, WindowState};
 use crate::session::{Session, Side, TerminalRecord};
 use crate::terminal::{TerminalPane, dnd};
@@ -61,6 +65,12 @@ mod imp {
         pub last_folder: RefCell<Option<PathBuf>>,
         /// Replaces the title from the settings in this window.
         pub title_override: RefCell<Option<String>>,
+        /// This is the window in quake mode.
+        pub quake: Cell<bool>,
+        /// It was in full screen when it was hidden.
+        pub quake_fullscreen: Cell<bool>,
+        /// Counts how often it got or lost the focus.
+        pub quake_focus_change: Cell<u32>,
     }
 
     #[glib::object_subclass]
@@ -93,13 +103,17 @@ glib::wrapper! {
 
 impl Window {
     /// A window without sessions. The caller has to add one.
-    fn empty(app: &gtk::Application, style: Option<&str>) -> Self {
+    fn empty(app: &gtk::Application, style: Option<&str>, quake: bool) -> Self {
         let window: Self = glib::Object::builder().property("application", app).build();
         window.add_css_class("tilix-window");
         // GTK would take F10 even without a menu bar. It belongs to the terminal,
         // unless `menu-accelerator-enabled` gives it to our menu.
         window.set_handle_menubar_accel(false);
         let _ = window.imp().global.set(settings::global());
+        window.imp().quake.set(quake);
+        if quake {
+            window.set_up_quake();
+        }
         window.build_ui(style);
         window.add_actions();
         window.watch_settings();
@@ -107,19 +121,40 @@ impl Window {
     }
 
     pub fn new(app: &gtk::Application, options: &Options) -> Self {
-        let window = Self::empty(app, options.window_style.as_deref());
+        let window = Self::empty(app, options.window_style.as_deref(), options.quake);
         for file in &options.sessions {
             window.load_session(file);
         }
         if window.sessions().is_empty() {
             let session = Session::new(None, &options.terminal(profile::default_uuid));
-            if let (Some((columns, rows)), Some(pane)) = (options.geometry, session.active_pane()) {
-                pane.set_grid_size(columns.into(), rows.into());
+            if let (Some(size), Some(pane)) = (options.geometry, session.active_pane()) {
+                pane.set_grid_size(size.columns.into(), size.rows.into());
             }
             window.add_session(&session);
         }
-        window.set_initial_state(options);
+        if !options.quake {
+            window.set_initial_state(options);
+        }
+        if let Some((x, y)) = options.geometry.and_then(|g| g.position) {
+            window.place_when_shown(x, y);
+        }
         window
+    }
+
+    /// Moves the new window to a place on the screen. Only X11 can do that.
+    fn place_when_shown(&self, x: Offset, y: Offset) {
+        self.connect_map(move |window| {
+            // Later, when the window has its size.
+            glib::idle_add_local_once(glib::clone!(
+                #[weak]
+                window,
+                move || {
+                    if let Some(x11) = X11Window::new(&window) {
+                        x11.move_to_offsets(x, y);
+                    }
+                }
+            ));
+        });
     }
 
     fn set_initial_state(&self, options: &Options) {
@@ -145,7 +180,7 @@ impl Window {
     }
 
     fn save_state(&self) {
-        if !self.is_mapped() || !self.global().boolean("window-save-state") {
+        if self.is_quake() || !self.is_mapped() || !self.global().boolean("window-save-state") {
             return;
         }
         let mut state = 0;
@@ -248,7 +283,8 @@ impl Window {
             known
         });
         let style = style.map_or_else(|| self.global().string("window-style"), Into::into);
-        if style == "normal" {
+        let quake = self.is_quake();
+        if style == "normal" && !quake {
             self.set_titlebar(Some(header));
             self.set_child(Some(content));
             return;
@@ -257,9 +293,14 @@ impl Window {
         header.set_show_title_buttons(false);
         // The title is in the frame that the desktop draws.
         header.set_title_widget(Some(&gtk::Label::new(None)));
-        header.set_visible(style == "disable-csd");
-        self.set_decorated(style != "borderless");
         let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        if quake {
+            header.set_visible(!self.global().boolean("quake-hide-headerbar"));
+            column.add_css_class("tilix-quake-frame");
+        } else {
+            header.set_visible(style == "disable-csd");
+            self.set_decorated(style != "borderless");
+        }
         content.set_vexpand(true);
         column.append(header);
         column.append(content);
@@ -503,6 +544,8 @@ impl Window {
                     "use-tabs" | "tab-position" | "sidebar-on-right" | "enable-transparency" =>
                         window.apply_settings(),
                     "app-title" => window.queue_update(),
+                    _ if window.is_quake() && key.starts_with("quake-") =>
+                        window.quake_setting_changed(key),
                     _ => {}
                 }
             ),
@@ -520,9 +563,14 @@ impl Window {
 
     fn apply_settings(&self) {
         let global = self.global();
+        let position = if self.is_quake() {
+            "quake-tab-position"
+        } else {
+            "tab-position"
+        };
         self.imp()
             .notebook
-            .set_tab_pos(match global.string("tab-position").as_str() {
+            .set_tab_pos(match global.string(position).as_str() {
                 "left" => gtk::PositionType::Left,
                 "right" => gtk::PositionType::Right,
                 "bottom" => gtk::PositionType::Bottom,
@@ -877,7 +925,7 @@ impl Window {
 
     pub fn open_in_new_window(&self, session: &Session) {
         let Some(app) = self.app() else { return };
-        let window = Window::empty(&app, None);
+        let window = Window::empty(&app, None, false);
         window.add_session(session);
         window.present();
     }

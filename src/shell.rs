@@ -24,6 +24,26 @@ enum Quote {
     Double,
 }
 
+/// Puts quotes around a word that needs them.
+pub fn quote(word: &str) -> String {
+    let plain = |c: char| c.is_alphanumeric() || "-_./=:,+@%".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        word.to_owned()
+    } else {
+        format!("'{}'", word.replace('\'', r"'\''"))
+    }
+}
+
+/// Does the same for a path, where a tilde at the start keeps its meaning.
+pub fn quote_path(path: &str) -> String {
+    match path.strip_prefix("~/") {
+        Some("") => path.to_owned(),
+        Some(rest) => format!("~/{}", quote(rest)),
+        None if path == "~" => path.to_owned(),
+        None => quote(path),
+    }
+}
+
 /// Replaces `$0` (the whole match), `$1` and so on, and `${name}` where `lookup`
 /// knows the name. Each stays one word, also without quotes. Inside of single
 /// quotes nothing is replaced, as the shell would not do it either.
@@ -182,6 +202,15 @@ mod tests {
             }
         }
         assert_eq!(output("printf %s ${title}", &[]), "$(id)");
+    }
+
+    #[test]
+    fn paths() {
+        assert_eq!(quote_path("~"), "~");
+        assert_eq!(quote_path("~/"), "~/");
+        assert_eq!(quote_path("~/a b"), "~/'a b'");
+        assert_eq!(quote_path("~b/it's"), r"'~b/it'\''s'");
+        assert_eq!(quote_path(""), "''");
     }
 
     #[test]

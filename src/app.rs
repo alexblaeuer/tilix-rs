@@ -71,7 +71,7 @@ fn startup(app: &gtk::Application) {
                     && let Some(window) = session.window()
                 {
                     window.show_session(&session);
-                    window.present();
+                    window.reveal();
                 }
             })
             .build(),
@@ -85,7 +85,7 @@ fn startup(app: &gtk::Application) {
                 {
                     window.show_session(&session);
                     session.focus_pane(&pane);
-                    window.present();
+                    window.reveal();
                 }
             })
             .build(),
@@ -151,7 +151,12 @@ fn windows() -> Vec<Window> {
 /// The terminal window in use, even while one of its dialogs has the focus.
 fn active_window(app: &gtk::Application) -> Option<Window> {
     let active = app.active_window().and_downcast::<Window>();
-    active.or_else(|| windows().into_iter().next())
+    // The quake window can be hidden.
+    let shown = active.clone().filter(|w| w.is_visible());
+    shown
+        .or_else(|| windows().into_iter().find(|w| w.is_visible()))
+        .or(active)
+        .or_else(|| windows().into_iter().next())
 }
 
 pub fn find_session(uuid: &str) -> Option<Session> {
@@ -199,6 +204,12 @@ fn open(app: &gtk::Application, options: &Options) {
     if options.preferences {
         return prefs::show(app, None);
     }
+    if options.quake {
+        return match windows().into_iter().find(Window::is_quake) {
+            Some(window) => window.toggle_quake(),
+            None => open_window(app, options),
+        };
+    }
     let Some(window) = active_window(app) else {
         return open_window(app, options);
     };
@@ -223,12 +234,12 @@ fn open(app: &gtk::Application, options: &Options) {
         (_, Some(side)) if options.sessions.is_empty() => window.open_split(options, side),
         _ => return open_window(app, options),
     }
-    window.present();
+    window.reveal();
 }
 
 fn open_window(app: &gtk::Application, options: &Options) {
     let window = Window::new(app, options);
-    window.present();
+    window.reveal();
     let global = settings::global();
     // Checked for the first window only: later ones may open during the question.
     if windows().len() == 1 && !global.boolean("tilix-import-offered") && import::available() {

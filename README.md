@@ -3,7 +3,7 @@
 A port of the [Tilix](https://github.com/gnunn1/tilix) tiling terminal emulator from D and GTK 3 to Rust and GTK 4.
 It uses its own application and settings IDs, so it installs beside Tilix.
 
-**Status:** milestone 6 of 8. Tiling, sessions, profiles, preferences, search, links, safe pasting, synchronized input, triggers, badges and notifications work; bookmarks, passwords and quake mode come next. See [PARITY.md](PARITY.md).
+**Status:** milestone 7 of 8. Tiling, sessions, profiles, preferences, search, links, safe pasting, synchronized input, triggers, badges, notifications, bookmarks, passwords and quake mode work; installation and Flatpak come next. See [PARITY.md](PARITY.md).
 
 ## Build and run
 

@@ -115,6 +115,44 @@ pub fn content_box() -> gtk::Box {
         .build()
 }
 
+/// Lets a search field control a list below it: the text filters, the arrow keys
+/// select, Enter accepts and Escape closes the dialog.
+pub fn connect_search(
+    search: &gtk::SearchEntry,
+    window: &gtk::Window,
+    filter: impl Fn(&str) + 'static,
+    select_relative: impl Fn(i32) + 'static,
+) {
+    // `search-changed` comes late, so that Enter would take the old selection.
+    search.connect_changed(move |search| filter(&search.text()));
+    search.connect_stop_search(glib::clone!(
+        #[weak]
+        window,
+        move |_| window.close()
+    ));
+    search.connect_activate(glib::clone!(
+        #[weak]
+        window,
+        move |_| {
+            if let Some(accept) = window.default_widget().filter(|w| w.is_sensitive()) {
+                accept.activate();
+            }
+        }
+    ));
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    keys.connect_key_pressed(move |_, key, _, _| {
+        let offset = match key {
+            gdk::Key::Down | gdk::Key::KP_Down => 1,
+            gdk::Key::Up | gdk::Key::KP_Up => -1,
+            _ => return glib::Propagation::Proceed,
+        };
+        select_relative(offset);
+        glib::Propagation::Stop
+    });
+    search.add_controller(keys);
+}
+
 /// Asks a question that can be switched off for good with `setting`. If it is
 /// off already, `confirmed` runs right away.
 pub fn confirm(

@@ -6,7 +6,7 @@
 
 use gio::prelude::*;
 
-use crate::settings;
+use crate::{bookmark, settings};
 
 const GLOBAL_ID: &str = "com.gexperts.Tilix.Settings";
 const KEYBINDINGS_ID: &str = "com.gexperts.Tilix.Keybindings";
@@ -37,17 +37,19 @@ fn pairs() -> Option<Vec<(gio::Settings, gio::Settings)>> {
 
 /// Whether there is an installed Tilix with settings that someone changed.
 pub fn available() -> bool {
-    pairs().is_some_and(|pairs| {
-        pairs.iter().any(|(theirs, _)| {
-            let keys = theirs.settings_schema().map(|s| s.list_keys());
-            let mut keys = keys.into_iter().flatten();
-            keys.any(|key| theirs.user_value(&key).is_some())
+    bookmark::can_import()
+        || pairs().is_some_and(|pairs| {
+            pairs.iter().any(|(theirs, _)| {
+                let keys = theirs.settings_schema().map(|s| s.list_keys());
+                let mut keys = keys.into_iter().flatten();
+                keys.any(|key| theirs.user_value(&key).is_some())
+            })
         })
-    })
 }
 
 /// Copies everything that was changed in Tilix. Our own profiles stay.
 pub fn run() {
+    report(bookmark::import(), "bookmarks");
     let (Some(pairs), Some(their_list)) = (pairs(), settings::foreign(PROFILE_LIST_ID)) else {
         return;
     };
@@ -90,7 +92,7 @@ fn copy(theirs: &gio::Settings, ours: &gio::Settings) {
     }
 }
 
-fn report(result: Result<(), glib::BoolError>, key: &str) {
+fn report(result: Result<(), impl std::fmt::Display>, key: &str) {
     if let Err(error) = result {
         glib::g_warning!("tilix-rs", "Could not import '{key}': {error}");
     }

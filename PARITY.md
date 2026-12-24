@@ -83,10 +83,10 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-zoom-normal` | Zoom normal size | `<Ctrl>0` | terminal/terminal.d:599 | 1 | done |  |
 | `terminal-save` | Save terminal contents | `disabled` | terminal/terminal.d:734 | 5 | done |  |
 | `terminal-insert-number` | Insert terminal number | `disabled` | terminal/terminal.d:700 | 5 | done |  |
-| `terminal-insert-password` | Insert password | `disabled` | terminal/terminal.d:710 | 7 | todo |  |
+| `terminal-insert-password` | Insert password | `disabled` | terminal/terminal.d:710 | 7 | done | |
 | `terminal-title-style` | Cycle title style | `disabled` | terminal/terminal.d:604 | 3 | done |  |
-| `terminal-select-bookmark` | Select bookmark | `<Ctrl><Shift>b` | terminal/terminal.d:769 | 7 | todo |  |
-| `terminal-add-bookmark` | Add bookmark | `disabled` | terminal/terminal.d:764 | 7 | todo |  |
+| `terminal-select-bookmark` | Select bookmark | `<Ctrl><Shift>b` | terminal/terminal.d:769 | 7 | done | |
+| `terminal-add-bookmark` | Add bookmark | `disabled` | terminal/terminal.d:764 | 7 | done | |
 | `terminal-scroll-up` | Scroll up | `<Ctrl><Shift>Up` | terminal/terminal.d:774 | 1 | done |  |
 | `terminal-scroll-down` | Scroll down | `<Ctrl><Shift>Down` | terminal/terminal.d:779 | 1 | done |  |
 | `terminal-page-up` | Page up | `<Shift>Page_Up` | terminal/terminal.d:784 | 1 | done |  |
@@ -156,21 +156,21 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `background-image` | s | `''` | application.d:332 | 3 | done |  |
 | `background-image-mode` | enum Tilix.Background.Image.Mode | `'scale'` | appwindow.d:2032 | 3 | done |  |
 | `background-image-scale` | enum Tilix.Background.Image.Scale | `'bilinear'` | appwindow.d:2047 | 3 | partial | GTK 4 has fewer filters: maps to nearest, linear, trilinear |
-| `password-include-return` | b | `true` | terminal/password.d:236 | 7 | todo |  |
-| `bookmark-include-return` | b | `true` | terminal/terminal.d:1388 | 7 | todo |  |
+| `password-include-return` | b | `true` | terminal/password.d:236 | 7 | done | |
+| `bookmark-include-return` | b | `true` | terminal/terminal.d:1388 | 7 | done | |
 | `sidebar-on-right` | b | `false` | sidebar.d:277 | 2 | done |  |
-| `quake-height-percent` | i | `40` | appwindow.d:1251 | 7 | todo |  |
-| `quake-width-percent` | i | `100` | appwindow.d:1305 | 7 | todo |  |
-| `quake-active-monitor` | b | `true` | appwindow.d:1305 | 7 | todo | X11 only |
-| `quake-specific-monitor` | i | `0` | appwindow.d:1305 | 7 | todo | X11 only |
-| `quake-show-on-all-workspaces` | b | `true` | appwindow.d:1310 | 7 | todo | X11 only |
-| `quake-hide-lose-focus` | b | `false` | appwindow.d:1760 | 7 | todo |  |
-| `quake-hide-lose-focus-delay` | i | `150` | appwindow.d:1776 | 7 | todo |  |
-| `quake-alignment` | enum Tilix.Alignment | `'center'` | appwindow.d:1305 | 7 | todo | X11 only |
-| `quake-hide-headerbar` | b | `false` | appwindow.d:219 | 7 | todo |  |
-| `quake-tab-position` | enum Tilix.Position | `'top'` | appwindow.d:1292 | 7 | todo |  |
-| `quake-keep-on-top` | b | `true` | appwindow.d:1226 | 7 | todo | X11 only |
-| `quake-window-position` | enum Tilix.QuakePosition | `'top'` | appwindow.d:1413 | 7 | todo | X11 only |
+| `quake-height-percent` | i | `40` | appwindow.d:1251 | 7 | done | |
+| `quake-width-percent` | i | `100` | appwindow.d:1305 | 7 | done | X11 only |
+| `quake-active-monitor` | b | `true` | appwindow.d:1305 | 7 | done | X11 only |
+| `quake-specific-monitor` | i | `0` | appwindow.d:1305 | 7 | done | X11 only |
+| `quake-show-on-all-workspaces` | b | `true` | appwindow.d:1310 | 7 | done | X11 only |
+| `quake-hide-lose-focus` | b | `false` | appwindow.d:1760 | 7 | done | A file dialog of the desktop portal counts as another window |
+| `quake-hide-lose-focus-delay` | i | `150` | appwindow.d:1776 | 7 | done |  |
+| `quake-alignment` | enum Tilix.Alignment | `'center'` | appwindow.d:1305 | 7 | done | X11 only |
+| `quake-hide-headerbar` | b | `false` | appwindow.d:219 | 7 | done |  |
+| `quake-tab-position` | enum Tilix.Position | `'top'` | appwindow.d:1292 | 7 | done |  |
+| `quake-keep-on-top` | b | `true` | appwindow.d:1226 | 7 | done | X11 only |
+| `quake-window-position` | enum Tilix.QuakePosition | `'top'` | appwindow.d:1413 | 7 | done | X11 only |
 | `advanced-paste-replace-tabs` | b | `false` | terminal/advpaste.d:105 | 5 | done |  |
 | `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | done |  |
 | `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | done |  |
@@ -274,13 +274,13 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `-g, --group` | application.d:705 | 8 | todo |  |
 | `--preferences` | application.d:395 | 4 | done |  |
 | `--geometry COLSxROWS` | terminal/terminal.d:3825 | 3 | done | The header bar sets a minimum width |
-| `--geometry position` | appwindow.d:1257 | 7 | todo | X11 only: GTK 4 and Wayland cannot place windows |
-| `-q, --quake` | application.d:397 | 7 | todo | Wayland: undecorated window placed by the compositor |
+| `--geometry position` | appwindow.d:1257 | 7 | done | X11 only: Wayland cannot place windows |
+| `-q, --quake` | application.d:397 | 7 | done | Wayland: undecorated window of full width that the desktop places. Tilix opens a normal window there |
 | `-v, --version` | source/app.d:174 | 1 | done |  |
 | `--terminalUUID (hidden)` | source/app.d:128 | 8 | todo | Filled from TILIX_ID |
 | Rejected: --session with profile/directory/command | cmdparams.d:187 | 2 | done | exit 1 |
 | Rejected: --action with nothing running | cmdparams.d:194 | 8 | todo | exit 2 |
-| Rejected: --quake with maximize/minimize/geometry | cmdparams.d:216 | 7 | todo | exit 3 |
+| Rejected: --quake with maximize/minimize/geometry | cmdparams.d:216 | 7 | done | exit 3 |
 
 ## Application and D-Bus
 
@@ -362,12 +362,12 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Unfocused dimming | terminal/terminal.d:2189 | 3 | done |  |
 | Badges | terminal/terminal.d:3478 | 6 | done | Behind the text, as in Tilix. Without an own color it has the text color, also with theme colors |
 | Margin line | terminal/terminal.d:3504 | 6 | done |  |
-| Triggers: UpdateState, ExecuteCommand, SendNotification, UpdateTitle, PlayBell, SendText, InsertPassword, UpdateBadge, RunProcess | terminal/terminal.d:1590 | 6 | partial | VTE does not tell which screen is shown, see "Full-screen programs". Values from the terminal are never code, markup or keys. InsertPassword follows with the password manager in milestone 7 |
+| Triggers: UpdateState, ExecuteCommand, SendNotification, UpdateTitle, PlayBell, SendText, InsertPassword, UpdateBadge, RunProcess | terminal/terminal.d:1590 | 6 | done | VTE does not tell which screen is shown, see "Full-screen programs". Values from the terminal are never code, markup or keys |
 | Command-finished notification | terminal/terminal.d:947 | 6 | done | Works with every shell and without its configuration. The text is the command line. Commands shorter than 0.3 seconds are not noticed |
 | Silence monitor | terminal/terminal.d:977 | 6 | done |  |
 | Automatic profile switching | preferences.d:465 | 6 | done | A host that a trigger found is left when the program ends. An empty rule matches nothing. Saved sessions keep the usual profile |
 | Process monitor for ${process} | terminal/monitor.d | 6 | done | Checked after each change, and every second while a program runs |
-| Password manager | terminal/password.d | 7 | todo | Own keyring schema |
+| Password manager | terminal/password.d | 7 | done | Own keyring schema, so passwords of Tilix are not shown. Asks before it deletes one |
 
 ## Title and badge variables
 
@@ -399,8 +399,8 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 |---|---|---|---|---|
 | Global page | prefeditor/prefdialog.d:1521 | 4 | done |  |
 | Appearance page | prefeditor/prefdialog.d:1155 | 4 | done | Adds a switch for `enable-transparency`, which Tilix no longer shows |
-| Quake page | prefeditor/prefdialog.d:1337 | 4 | done | Settings without effect are disabled on Wayland. They start to work with quake mode in milestone 7 |
-| Bookmarks page | prefeditor/bookmarkeditor.d:38 | 7 | todo | Moved to milestone 7, where bookmarks are |
+| Quake page | prefeditor/prefdialog.d:1337 | 4 | done | Settings without effect are disabled on Wayland. |
+| Bookmarks page | prefeditor/bookmarkeditor.d:38 | 7 | done | With a button that copies the bookmarks of Tilix while there are none |
 | Shortcuts page with search and conflict handling | prefeditor/prefdialog.d:769 | 4 | done | Without the dropped Nautilus shortcut. Keys that type text need a modifier |
 | Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | done |  |
 | Advanced page | prefeditor/prefdialog.d:1661 | 4 | done | Adds the line limit for triggers, which Tilix has but never shows |
@@ -415,9 +415,9 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Types: folder, path, command, remote (SSH, Telnet, FTP, SFTP) | bookmark/manager.d:227 | 7 | todo |  |
-| Chooser and Add Bookmark | bookmark/bmchooser.d | 7 | todo |  |
-| Nautilus menu entries | data/nautilus/open-tilix.py | 7 | todo |  |
+| Types: folder, path, command, remote (SSH, Telnet, FTP, SFTP) | bookmark/manager.d:227 | 7 | done | |
+| Chooser and Add Bookmark | bookmark/bmchooser.d | 7 | done | |
+| Nautilus menu entries | data/nautilus/open-tilix.py | 7 | done | One entry for a remote folder instead of two that do the same |
 
 ## File formats and environment
 
@@ -425,10 +425,10 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 |---|---|---|---|---|
 | Session JSON, both directions | session.d:830 | 2 | done |  |
 | Color scheme JSON | colorschemes.d:172 | 3 | done |  |
-| bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
+| bookmarks.json | bookmark/manager.d:514 | 7 | done | Same format in `~/.config/tilix-rs`. Copied with the import from Tilix. An unreadable file is kept as `bookmarks.json.bad` |
 | Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | done |  |
 | `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
-| `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | todo |  |
+| `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | done | Set in the quake window only |
 | Proxy variables | terminal/terminal.d:3097 | 1 | done |  |
 | OSC 7 script `tilix_int.sh` | data/scripts/tilix_int.sh | 8 | todo |  |
 
@@ -441,8 +441,8 @@ Fixed by default; file formats stay compatible.
 | Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands. | done |
 | Rejected option combinations still open a window | cmdparams.d:208 | 2 | fix | done |
 | Scheme matching compares fg/bg only when theme colors are on | colorschemes.d:106 | 3 | fix | done |
-| New bookmarks always saved as SSH | bookmark/bmeditor.d:455 | 7 | fix | todo |
-| Bookmarks saved only at exit | application.d:547 | 7 | fix | todo |
+| New bookmarks always saved as SSH | bookmark/bmeditor.d:455 | 7 | fix | done |
+| Bookmarks saved only at exit | application.d:547 | 7 | fix | done |
 | Tab close button skips the process prompt | appwindow.d:755 | 2 | fix | done |
 | Trigger ${...} values freeze at first use | terminal/terminal.d:1685 | 6 | fix | done |
 | `$1` replaced inside `$10` | terminal/regex.d:158 | 5 | fix | done |
@@ -454,7 +454,7 @@ Fixed by default; file formats stay compatible.
 | Advanced paste label says spaces to tabs | terminal/advpaste.d:104 | 5 | fix | done |
 | Search focus-out wired to focus-in | terminal/search.d:273 | 5 | fix | done |
 | Search arrow tooltips swapped | terminal/search.d:140 | 5 | fix | done |
-| Deleted passwords reappear when filtering | terminal/password.d:224 | 7 | fix | todo |
+| Deleted passwords reappear when filtering | terminal/password.d:224 | 7 | fix | done |
 | Custom links always caseless when reading groups | terminal/regex.d:217 | 5 | fix | done |
 | Flatpak drops variables containing = | terminal/terminal.d:2911 | 8 | fix | todo |
 | New-output icon only works with triggers defined | terminal/terminal.d:1627 | 2 | fix | done |
@@ -471,7 +471,11 @@ Fixed by default; file formats stay compatible.
 | Cloned profile keeps the same shortcut | preferences.d:371 | 4 | fix | done |
 | "Do not show again" saved on Cancel | source/gx/gtk/dialog.d:98 | 4 | fix | done |
 | Trigger without an action fails on Apply | prefeditor/advdialog.d:373 | 4 | fix | done |
-| Bookmark folder can be dropped into itself | bookmark/bmtreeview.d:180 | 7 | fix | todo |
+| Bookmark folder can be dropped into itself | bookmark/bmtreeview.d:180 | 7 | fix | done |
+| Quake window at the bottom ignores panels and other monitors | appwindow.d:1414 | 7 | fix | done |
+| Bookmark paths are typed without quotes, except for spaces | bookmark/manager.d:293 | 7 | fix | done |
+| SFTP bookmarks give the port as a file name | bookmark/manager.d:450 | 7 | fix | done |
+| Nautilus extension: a remote folder's name can run commands on the server | data/nautilus/open-tilix.py:94 | 7 | fix | done |
 | Session `position` is a percentage of the whole session | session.d:858 | 2 | keep: file format | done |
 | `-e` command saved and re-run on load | session.d:830 | 2 | keep: file format | done |
 
@@ -549,6 +553,16 @@ GNOME only shows notifications of programs it knows. Until there is an installer
 - [ ] A profile with a rule for a host or directory: it comes and goes with it.
 - [ ] Badge and margin with your colors, font and transparency. Scrolling stays smooth.
 - [ ] Next and previous prompt, after giving them shortcuts.
+
+### Milestone 7
+
+- [ ] Give `tilix-rs --quake` a shortcut in the desktop's settings. It shows and hides the window, which has the keyboard.
+- [ ] Quake with two monitors: on the one with the pointer, or on the one from the settings. Also with a scaled display.
+- [ ] Quake on Wayland.
+- [ ] Insert a password with your real keyring, also after locking it.
+- [ ] Import your bookmarks in Preferences > Bookmarks, and use one for SSH.
+- [ ] Nautilus: copy `data/nautilus/open-tilix-rs.py` to `~/.local/share/nautilus-python/extensions/`, have `tilix-rs` in
+  the `PATH`, run `nautilus -q`, then right-click a folder. Also in an SFTP location.
 
 ## Full-screen programs
 

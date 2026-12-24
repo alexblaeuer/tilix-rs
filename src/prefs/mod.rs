@@ -4,6 +4,7 @@
  */
 //! The preferences window.
 
+mod bookmarks;
 mod form;
 mod lists;
 mod pages;
@@ -179,11 +180,11 @@ impl Preferences {
             .bind_property("active", &search, "search-mode-enabled")
             .bidirectional()
             .build();
-        // Bookmarks follow with the bookmark manager.
         for (name, page) in [
             ("Global", pages::global(global).upcast::<gtk::Widget>()),
             ("Appearance", pages::appearance(global).upcast()),
             ("Quake", pages::quake(global, wayland).upcast()),
+            ("Bookmarks", bookmarks::page().upcast()),
             (SHORTCUTS, shortcuts.upcast()),
             (ENCODING, pages::encoding(global).upcast()),
             ("Advanced", pages::advanced(global).upcast()),

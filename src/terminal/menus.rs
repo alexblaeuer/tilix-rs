@@ -127,7 +127,17 @@ impl TerminalPane {
                 ("Monitor Silence", "terminal.monitor-silence"),
             ],
         );
+        let assistants = gio::Menu::new();
+        add_section(
+            &assistants,
+            &[
+                ("Password…", "terminal.insert-password"),
+                ("Bookmark…", "terminal.select-bookmark"),
+                ("Add Bookmark…", "terminal.add-bookmark"),
+            ],
+        );
         let profiles = gio::Menu::new();
+        profiles.append_submenu(Some("Assistants"), &assistants);
         profiles.append_submenu(Some("Profiles"), &self.profile_menu());
         menu.append_section(None, &profiles);
 

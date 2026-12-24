@@ -79,12 +79,15 @@ fn shell_launch(shell: &str, login: bool) -> Launch {
 }
 
 /// Variables added to the environment of the child.
-pub fn environment(uuid: &str, working_directory: &Path) -> Vec<String> {
+pub fn environment(uuid: &str, working_directory: &Path, quake: bool) -> Vec<String> {
     let mut env = vec![
         format!("TILIX_ID={uuid}"),
         // Lets the shell show the right path when it goes through symlinks.
         format!("PWD={}", working_directory.display()),
     ];
+    if quake {
+        env.push("TILIX_QUAKE=1".to_owned());
+    }
     if settings::global().boolean("set-proxy-env") {
         env.extend(proxy_environment());
     }

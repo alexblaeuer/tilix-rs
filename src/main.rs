@@ -7,10 +7,12 @@
 mod actions;
 mod app;
 mod background;
+mod bookmark;
 mod cli;
 mod csv;
 mod encoding;
 mod import;
+mod password;
 mod prefs;
 mod profile;
 mod session;

@@ -89,6 +89,8 @@ mod imp {
         pub screen: RefCell<Screen>,
         pub prompts: RefCell<Prompts>,
         pub triggers: RefCell<Vec<Trigger>>,
+        /// The first child was started.
+        pub started: Cell<bool>,
         pub found_triggers: RefCell<VecDeque<Found>>,
         /// Row and column up to which triggers have seen the output.
         pub trigger_position: Cell<(i64, i64)>,
@@ -201,7 +203,12 @@ impl TerminalPane {
         pane.watch_input();
         pane.watch_bell();
         pane.set_up_drag_and_drop();
-        pane.spawn();
+        // Later, because the child's environment depends on the window.
+        pane.connect_root_notify(|pane| {
+            if pane.window().is_some() && !pane.imp().started.replace(true) {
+                pane.spawn();
+            }
+        });
         pane
     }
 
@@ -532,6 +539,9 @@ impl TerminalPane {
         self.add_action("insert-number", |p| {
             p.here_and_synchronized(|p| p.feed(&p.number().to_string()));
         });
+        self.add_action("insert-password", Self::ask_password);
+        self.add_action("select-bookmark", Self::ask_bookmark);
+        self.add_action("add-bookmark", Self::ask_new_bookmark);
         self.add_action("save", Self::ask_file_for_output);
         self.add_action("file-browser", |p| {
             p.launch_file(&gio::File::for_path(p.local_directory()));
@@ -720,7 +730,8 @@ impl TerminalPane {
             Err(error) => return self.spawn_failed(&error),
         };
         let argv: Vec<&str> = launch.argv.iter().map(String::as_str).collect();
-        let environment = spawn::environment(uuid, &directory);
+        let quake = self.window().is_some_and(|w| w.is_quake());
+        let environment = spawn::environment(uuid, &directory, quake);
         let environment: Vec<&str> = environment.iter().map(String::as_str).collect();
         self.vte().spawn_async(
             vte4::PtyFlags::DEFAULT,
