@@ -39,6 +39,18 @@ window.tilix-window.opaque {
     min-width: 24px;
 }
 
+/* The title itself, which opens a menu. */
+.tilix-terminal-title menubutton > button {
+    font-weight: normal;
+    color: inherit;
+}
+
+.tilix-search {
+    background-color: @theme_bg_color;
+    border-bottom: 1px solid @borders;
+    padding: 4px;
+}
+
 .tilix-terminal-title.compact {
     padding-top: 0;
     padding-bottom: 0;

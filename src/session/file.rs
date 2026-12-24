@@ -12,7 +12,7 @@ use super::layout::{Node, Split};
 const VERSION: &str = "1.0";
 
 /// A terminal as stored in a session file.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TerminalRecord {
     pub profile: String,
     pub directory: String,
@@ -22,8 +22,27 @@ pub struct TerminalRecord {
     pub title: Option<String>,
     pub command: Option<String>,
     pub read_only: bool,
+    /// Whether the terminal takes part when the session synchronizes input.
+    pub synchronized_input: bool,
     /// Keys we do not use, kept so that saving does not lose them.
     pub extra: Map<String, Value>,
+}
+
+impl Default for TerminalRecord {
+    fn default() -> Self {
+        Self {
+            profile: String::new(),
+            directory: String::new(),
+            uuid: None,
+            size: (0, 0),
+            maximized: false,
+            title: None,
+            command: None,
+            read_only: false,
+            synchronized_input: true,
+            extra: Map::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -194,6 +213,9 @@ fn parse_terminal(mut node: Object) -> Result<TerminalRecord, String> {
         title: take_filled_string(&mut node, "title"),
         command: take_filled_string(&mut node, "overrideCommand"),
         read_only: take_true(&mut node, "readOnly"),
+        synchronized_input: node
+            .remove("synchronizedInput")
+            .is_none_or(|v| v == Value::Bool(true)),
         extra: node,
     })
 }
@@ -225,6 +247,10 @@ fn terminal_to_json(terminal: &TerminalRecord) -> Value {
     node.insert("width".into(), json!(terminal.size.0));
     node.insert("height".into(), json!(terminal.size.1));
     node.insert("readOnly".into(), json!(terminal.read_only));
+    node.insert(
+        "synchronizedInput".into(),
+        json!(terminal.synchronized_input),
+    );
     if terminal.maximized {
         node.insert("maximized".into(), json!(true));
     }

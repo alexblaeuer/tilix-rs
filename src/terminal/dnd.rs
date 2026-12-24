@@ -2,7 +2,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
  * distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-//! Dragging terminals and sessions onto terminals.
+//! Dragging terminals and sessions onto terminals, and dropping other content.
 
 use gtk::gdk;
 use gtk::prelude::*;
@@ -10,7 +10,7 @@ use gtk::subclass::prelude::*;
 
 use super::TerminalPane;
 use crate::session::{Rect, Session, Side};
-use crate::thumbnail;
+use crate::{profile, thumbnail};
 
 /// Size of the picture under the pointer, relative to the real thing.
 const ICON_SCALE: f32 = 0.2;
@@ -71,7 +71,8 @@ impl TerminalPane {
         let weak = self.downgrade();
         add_drag_source(
             &imp.title_bar,
-            gtk::PropagationPhase::Bubble,
+            // Before the menu button, which covers part of the bar.
+            gtk::PropagationPhase::Capture,
             glib::clone!(
                 #[strong]
                 weak,
@@ -165,6 +166,43 @@ impl TerminalPane {
             }
         ));
         imp.overlay.add_controller(target);
+        self.accept_content();
+    }
+
+    /// Takes files, colors and text from other programs.
+    fn accept_content(&self) {
+        let target = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::COPY);
+        // Files also come as text, so they are first.
+        target.set_types(&[
+            gdk::FileList::static_type(),
+            gdk::RGBA::static_type(),
+            glib::Type::STRING,
+        ]);
+        target.connect_drop(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            #[upgrade_or]
+            false,
+            move |_, value, _, _| {
+                if let Ok(files) = value.get::<gdk::FileList>() {
+                    pane.paste_text(&quoted_names(&files.files()));
+                } else if let Ok(color) = value.get::<gdk::RGBA>() {
+                    pane.set_background(color);
+                } else if let Ok(text) = value.get::<String>() {
+                    pane.check_and_paste(&text);
+                }
+                pane.vte().grab_focus();
+                true
+            }
+        ));
+        self.imp().overlay.add_controller(target);
+    }
+
+    fn set_background(&self, color: gdk::RGBA) {
+        let color = profile::scheme::hex(color);
+        if let Err(error) = self.profile().set_string("background-color", &color) {
+            glib::g_warning!("tilix-rs", "Could not save the color: {error}");
+        }
     }
 
     fn side_at(&self, x: f64, y: f64) -> Side {
@@ -183,5 +221,27 @@ impl TerminalPane {
             imp.drop_hint.set_visible(side.is_some());
             imp.overlay.queue_allocate();
         }
+    }
+}
+
+/// Names for a shell, each followed by a space. Files that are not on this
+/// machine have only an address.
+fn quoted_names(files: &[gio::File]) -> String {
+    let quoted = files.iter().map(|file| {
+        let name = file.path().map(|p| p.into_os_string());
+        let name = name.unwrap_or_else(|| file.uri().as_str().into());
+        format!("{} ", glib::shell_quote(name).to_string_lossy())
+    });
+    quoted.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dropped_files_are_quoted() {
+        let files = ["/tmp/a b", "/tmp/it's;x"].map(gio::File::for_path);
+        assert_eq!(quoted_names(&files), "'/tmp/a b' '/tmp/it'\\''s;x' ");
     }
 }

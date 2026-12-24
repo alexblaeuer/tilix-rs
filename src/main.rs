@@ -15,6 +15,7 @@ mod prefs;
 mod profile;
 mod session;
 mod settings;
+mod shell;
 mod terminal;
 mod thumbnail;
 mod title;

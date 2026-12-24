@@ -286,6 +286,19 @@ impl Session {
         self.imp().recent.borrow().last().cloned()
     }
 
+    /// Whether typing in one terminal goes to all of them.
+    pub fn is_synchronized(&self) -> bool {
+        self.imp().synchronized_input.get()
+    }
+
+    pub fn set_synchronized(&self, synchronized: bool) {
+        self.imp().synchronized_input.set(synchronized);
+        for pane in self.panes() {
+            pane.synchronization_changed();
+        }
+        self.title_changed();
+    }
+
     pub fn is_maximized(&self) -> bool {
         self.imp().maximized.borrow().is_some()
     }
@@ -383,6 +396,7 @@ impl Session {
     fn adopt(&self, pane: &TerminalPane) {
         pane.set_parent(self);
         self.imp().panes.borrow_mut().push(pane.clone());
+        pane.synchronization_changed();
         self.mark_recent(pane);
     }
 

@@ -8,6 +8,7 @@ pub mod dialogs;
 mod files;
 mod sidebar;
 mod tab_label;
+mod title_editor;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
@@ -56,6 +57,8 @@ mod imp {
         pub close_confirmed: Cell<bool>,
         /// Folder of the last session file that was opened or saved.
         pub last_folder: RefCell<Option<PathBuf>>,
+        /// Replaces the title from the settings in this window.
+        pub title_override: RefCell<Option<String>>,
     }
 
     #[glib::object_subclass]
@@ -320,6 +323,7 @@ impl Window {
             ],
             &[
                 ("Name…", "session.name"),
+                ("Synchronize Input", "session.synchronize-input"),
                 ("Detach Terminal", "session.detach-terminal"),
             ],
             &[
@@ -352,6 +356,14 @@ impl Window {
             "session.add-down",
         ));
         header.pack_end(&imp.menu_button);
+        let find = gtk::ToggleButton::builder()
+            .icon_name("edit-find-symbolic")
+            .tooltip_text("Find text in terminal")
+            .action_name("terminal.toggle-find")
+            .focus_on_click(false)
+            .build();
+        header.pack_end(&find);
+        header.set_title_widget(Some(&self.title_editor()));
         header
     }
 
@@ -451,6 +463,19 @@ impl Window {
                 Box::new(move |_, s| s.resize_active(side)),
             );
         }
+        // The state follows the current session, see `update`.
+        let synchronize =
+            gio::SimpleAction::new_stateful("synchronize-input", None, &false.to_variant());
+        synchronize.connect_activate(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, _| {
+                if let Some(session) = window.current_session() {
+                    session.set_synchronized(!session.is_synchronized());
+                }
+            }
+        ));
+        actions.add_action(&synchronize);
         self.insert_action_group("session", Some(actions));
     }
 
@@ -553,7 +578,7 @@ impl Window {
         let Some(session) = self.current_session() else {
             return;
         };
-        let title = title::expand(&self.global().string("app-title"), |name| match name {
+        let title = title::expand(&self.title_template(), |name| match name {
             "appName" => Some(APP_NAME.to_owned()),
             "sessionName" => Some(session.display_name()),
             "sessionNumber" => Some(number.to_string()),
@@ -562,6 +587,10 @@ impl Window {
         });
         self.set_title(Some(&title));
 
+        let synchronize = imp.session_actions.lookup_action("synchronize-input");
+        if let Some(action) = synchronize.and_downcast::<gio::SimpleAction>() {
+            action.set_state(&session.is_synchronized().to_variant());
+        }
         let split = !session.is_maximized();
         let detach = session.panes().len() > 1 || sessions.len() > 1;
         for (name, enabled) in [

@@ -9,7 +9,7 @@ mod lists;
 mod pages;
 mod profile_editor;
 mod shortcuts;
-mod title_entry;
+pub mod title_entry;
 
 use std::cell::{OnceCell, RefCell};
 
@@ -23,6 +23,7 @@ use crate::window::dialogs;
 use crate::{profile, settings};
 
 const SHORTCUTS: &str = "Shortcuts";
+const ENCODING: &str = "Encoding";
 /// Name of the stack page with the profile editor.
 const PROFILE: &str = "Profile";
 
@@ -65,13 +66,24 @@ glib::wrapper! {
             gtk::Root, gtk::ShortcutManager;
 }
 
-/// Shows the preferences, on the page of a profile if one is given.
-pub fn show(app: &gtk::Application, profile_uuid: Option<&str>) {
+/// A place in the preferences.
+pub enum Page<'a> {
+    Encoding,
+    /// The profile with this UUID.
+    Profile(&'a str),
+}
+
+/// Shows the preferences, on a certain page if one is given.
+pub fn show(app: &gtk::Application, page: Option<Page>) {
     let open = app.windows().into_iter();
     let open = open.filter_map(|w| w.downcast::<Preferences>().ok()).next();
     let window = open.unwrap_or_else(|| Preferences::new(app));
-    if let Some(uuid) = profile_uuid {
-        window.select_profile(uuid);
+    match page {
+        Some(Page::Profile(uuid)) => {
+            window.select_profile(uuid);
+        }
+        Some(Page::Encoding) => window.select_page(ENCODING),
+        None => {}
     }
     window.present();
 }
@@ -173,7 +185,7 @@ impl Preferences {
             ("Appearance", pages::appearance(global).upcast()),
             ("Quake", pages::quake(global, wayland).upcast()),
             (SHORTCUTS, shortcuts.upcast()),
-            ("Encoding", pages::encoding(global).upcast()),
+            (ENCODING, pages::encoding(global).upcast()),
             ("Advanced", pages::advanced(global).upcast()),
         ] {
             imp.stack.add_named(&page, Some(name));
@@ -332,6 +344,12 @@ impl Preferences {
             }
         ));
         (row, label)
+    }
+
+    fn select_page(&self, name: &str) {
+        let index = self.imp().pages.borrow().iter().position(|p| *p == name);
+        let row = index.and_then(|i| self.imp().list.row_at_index(i as i32));
+        self.imp().list.select_row(row.as_ref());
     }
 
     /// Selects a profile and says whether it exists.

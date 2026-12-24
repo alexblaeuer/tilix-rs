@@ -16,7 +16,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `app-new-session` | Open a new session | `<Shift><Ctrl>T` | application.d:200 | 2 | done |  |
 | `app-preferences` | Open preferences | `disabled` | application.d:204 | 4 | done |  |
 | `app-shortcuts` | Show keyboard shortcuts | `disabled` | application.d:207 | 4 | done |  |
-| `session-synchronize-input` | Synchronize the input | `disabled` | appwindow.d:637 | 5 | todo |  |
+| `session-synchronize-input` | Synchronize the input | `disabled` | appwindow.d:637 | 5 | done |  |
 | `session-close` | Close the current session | `<Shift><Ctrl>Q` | appwindow.d:588 | 2 | done |  |
 | `session-name` | Edit the session name | `disabled` | appwindow.d:603 | 2 | done |  |
 | `session-open` | Open a saved session | `<Shift><Ctrl>o` | appwindow.d:594 | 2 | done |  |
@@ -61,28 +61,28 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `win-fullscreen` | Toggle fullscreen mode | `F11` | appwindow.d:477 | 2 | partial | Implemented, not run yet: the test display has no window manager |
 | `session-switch-to-next-terminal` | Switch to next terminal | `<Ctrl>Tab` | appwindow.d:576 | 2 | done |  |
 | `session-switch-to-previous-terminal` | Switch to previous terminal | `<Ctrl><Shift>Tab` | appwindow.d:581 | 2 | done |  |
-| `terminal-find` | Find | `<Ctrl><Shift>f` | terminal/terminal.d:494 | 5 | todo |  |
-| `terminal-find-next` | Find next | `<Ctrl><Shift>g` | terminal/terminal.d:506 | 5 | todo |  |
-| `terminal-find-previous` | Find previous | `<Ctrl><Shift>h` | terminal/terminal.d:500 | 5 | todo |  |
-| `terminal-layout` | Layout options | `disabled` | terminal/terminal.d:615 | 5 | todo |  |
+| `terminal-find` | Find | `<Ctrl><Shift>f` | terminal/terminal.d:494 | 5 | done |  |
+| `terminal-find-next` | Find next | `<Ctrl><Shift>g` | terminal/terminal.d:506 | 5 | done |  |
+| `terminal-find-previous` | Find previous | `<Ctrl><Shift>h` | terminal/terminal.d:500 | 5 | done |  |
+| `terminal-layout` | Layout options | `disabled` | terminal/terminal.d:615 | 5 | partial | Title and command. The badge field follows with badges in milestone 6 |
 | `terminal-close` | Close terminal | `<Shift><Ctrl>W` | terminal/terminal.d:636 | 2 | done |  |
 | `terminal-maximize` | Maximize terminal | `<Shift><Ctrl>X` | terminal/terminal.d:633 | 2 | done |  |
 | `terminal-profile-preference` | Current profile preferences | `disabled` | terminal/terminal.d:737 | 4 | done |  |
-| `terminal-read-only` | Toggle read only | `disabled` | terminal/terminal.d:646 | 5 | todo |  |
+| `terminal-read-only` | Toggle read only | `disabled` | terminal/terminal.d:646 | 5 | done |  |
 | `terminal-reset` | Reset the terminal | `disabled` | terminal/terminal.d:669 | 1 | done |  |
 | `terminal-reset-and-clear` | Reset and clear the terminal | `disabled` | terminal/terminal.d:676 | 1 | done |  |
 | `terminal-copy` | Copy | `<Ctrl><Shift>c` | terminal/terminal.d:514 | 1 | done |  |
 | `terminal-copy-as-html` | Copy As HTML | `disabled` | terminal/terminal.d:520 | 1 | done |  |
 | `terminal-paste` | Paste | `<Ctrl><Shift>v` | terminal/terminal.d:527 | 1 | done |  |
 | `terminal-paste-primary` | Paste selection | `<Shift>Insert` | terminal/terminal.d:544 | 1 | done |  |
-| `terminal-advanced-paste` | Advanced paste | `disabled` | terminal/terminal.d:561 | 5 | todo |  |
+| `terminal-advanced-paste` | Advanced paste | `disabled` | terminal/terminal.d:561 | 5 | done |  |
 | `terminal-select-all` | Select all | `<Ctrl><Shift>a` | terminal/terminal.d:577 | 1 | done |  |
 | `terminal-unselect-all` | Unselect all | `disabled` | terminal/terminal.d:578 | 1 | done |  |
 | `terminal-zoom-in` | Zoom in | `<Ctrl>plus` | terminal/terminal.d:593 | 1 | done |  |
 | `terminal-zoom-out` | Zoom out | `<Ctrl>minus` | terminal/terminal.d:596 | 1 | done |  |
 | `terminal-zoom-normal` | Zoom normal size | `<Ctrl>0` | terminal/terminal.d:599 | 1 | done |  |
-| `terminal-save` | Save terminal contents | `disabled` | terminal/terminal.d:734 | 5 | todo |  |
-| `terminal-insert-number` | Insert terminal number | `disabled` | terminal/terminal.d:700 | 5 | todo |  |
+| `terminal-save` | Save terminal contents | `disabled` | terminal/terminal.d:734 | 5 | done |  |
+| `terminal-insert-number` | Insert terminal number | `disabled` | terminal/terminal.d:700 | 5 | done |  |
 | `terminal-insert-password` | Insert password | `disabled` | terminal/terminal.d:710 | 7 | todo |  |
 | `terminal-title-style` | Cycle title style | `disabled` | terminal/terminal.d:604 | 3 | done |  |
 | `terminal-select-bookmark` | Select bookmark | `<Ctrl><Shift>b` | terminal/terminal.d:769 | 7 | todo |  |
@@ -92,8 +92,8 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-page-up` | Page up | `<Shift>Page_Up` | terminal/terminal.d:784 | 1 | done |  |
 | `terminal-page-down` | Page down | `<Shift>Page_Down` | terminal/terminal.d:789 | 1 | done |  |
 | `terminal-monitor-silence` | Monitor silence | `disabled` | terminal/terminal.d:655 | 6 | todo |  |
-| `terminal-sync-input-override` | Override input synchronization | `disabled` | terminal/terminal.d:687 | 5 | todo |  |
-| `terminal-file-browser` | Open file browser | `disabled` | terminal/terminal.d:661 | 5 | todo |  |
+| `terminal-sync-input-override` | Override input synchronization | `disabled` | terminal/terminal.d:687 | 5 | done |  |
+| `terminal-file-browser` | Open file browser | `disabled` | terminal/terminal.d:661 | 5 | done |  |
 | `terminal-next-prompt` | Next prompt | `disabled` | terminal/terminal.d:568 | 6 | todo | Prompt rows recorded on Enter; stock VTE has no screen-change signal |
 | `terminal-previous-prompt` | Previous prompt | `disabled` | terminal/terminal.d:571 | 6 | todo | Prompt rows recorded on Enter; stock VTE has no screen-change signal |
 | `terminal-toggle-margin` | Toggle margin | `<Ctrl><Alt>m` | terminal/terminal.d:794 | 6 | todo |  |
@@ -109,8 +109,8 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `app.command` | Never registered in Tilix | application.d:738 | - | dropped | Dead code in Tilix |
 | `win.view-session-switcher` | Open sidebar as switcher | appwindow.d:145 | 2 | done |  |
 | `terminal.profile-select` | Switch profile; also target of each profile's own shortcut | terminal/terminal.d:453 | 3 | done |  |
-| `terminal.encoding-select`, `terminal.encoding-preference` | Pick encoding / open Encoding page | terminal/terminal.d:472 | 5 | todo |  |
-| `terminal.copy-link`, `terminal.open-link` | Link under pointer | terminal/terminal.d:1805 | 5 | todo |  |
+| `terminal.encoding-select`, `terminal.encoding-preference` | Pick encoding / open Encoding page | terminal/terminal.d:472 | 5 | done |  |
+| `terminal.copy-link`, `terminal.open-link` | Link under pointer | terminal/terminal.d:1805 | 5 | done |  |
 | Fixed extra accelerators | Shift+Ctrl+Insert pastes, Shift+Insert pastes primary, always | application.d:828 | 1 | done |  |
 
 ## Global settings (67)
@@ -137,22 +137,22 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | done |  |
 | `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | todo | Foreground process group polling replaces the patched VTE signal |
 | `menu-accelerator-enabled` | b | `false` | application.d:556 | 3 | done | GTK setting removed; we bind F10 ourselves. When off, F10 reaches the terminal |
-| `middle-click-close` | b | `false` | terminal/terminal.d:440 | 5 | todo |  |
-| `control-scroll-zoom` | b | `false` | terminal/terminal.d:2418 | 5 | todo |  |
+| `middle-click-close` | b | `false` | terminal/terminal.d:440 | 5 | done |  |
+| `control-scroll-zoom` | b | `false` | terminal/terminal.d:2418 | 5 | done |  |
 | `accelerators-enabled` | b | `true` | application.d:556 | 3 | done | GTK setting removed; we clear our own accelerators |
-| `unsafe-paste-alert` | b | `true` | terminal/terminal.d:1477 | 5 | todo |  |
-| `paste-strip-first-char` | b | `false` | terminal/terminal.d:1489 | 5 | todo |  |
-| `paste-strip-trailing-whitespace` | b | `false` | terminal/terminal.d:1468 | 5 | todo |  |
-| `paste-advanced-default` | b | `false` | terminal/terminal.d:537 | 5 | todo |  |
-| `copy-on-select` | b | `false` | terminal/terminal.d:1069 | 5 | todo |  |
-| `search-default-match-case` | b | `false` | terminal/search.d:179 | 5 | todo |  |
-| `search-default-match-entire-word` | b | `false` | terminal/search.d:185 | 5 | todo |  |
-| `search-default-match-as-regex` | b | `false` | terminal/search.d:191 | 5 | todo |  |
-| `always-use-regex-in-search` | b | `false` | terminal/search.d:216 | 5 | todo |  |
-| `search-default-wrap-around` | b | `true` | terminal/terminal.d:902 | 5 | todo |  |
-| `encodings` | as | `["UTF-8"]` | terminal/terminal.d:475 | 5 | todo |  |
-| `warn-vte-config-issue` | b | `true` | application.d:821 | 5 | todo | Moved to milestone 5, where the warning itself is |
-| `focus-follow-mouse` | b | `false` | terminal/terminal.d:1018 | 5 | todo |  |
+| `unsafe-paste-alert` | b | `true` | terminal/terminal.d:1477 | 5 | done |  |
+| `paste-strip-first-char` | b | `false` | terminal/terminal.d:1489 | 5 | done |  |
+| `paste-strip-trailing-whitespace` | b | `false` | terminal/terminal.d:1468 | 5 | done |  |
+| `paste-advanced-default` | b | `false` | terminal/terminal.d:537 | 5 | done |  |
+| `copy-on-select` | b | `false` | terminal/terminal.d:1069 | 5 | done |  |
+| `search-default-match-case` | b | `false` | terminal/search.d:179 | 5 | done |  |
+| `search-default-match-entire-word` | b | `false` | terminal/search.d:185 | 5 | done |  |
+| `search-default-match-as-regex` | b | `false` | terminal/search.d:191 | 5 | done | Tilix has the setting but ignores it |
+| `always-use-regex-in-search` | b | `false` | terminal/search.d:216 | 5 | done |  |
+| `search-default-wrap-around` | b | `true` | terminal/terminal.d:902 | 5 | done |  |
+| `encodings` | as | `["UTF-8"]` | terminal/terminal.d:475 | 5 | done |  |
+| `warn-vte-config-issue` | b | `true` | application.d:821 | 5 | done |  |
+| `focus-follow-mouse` | b | `false` | terminal/terminal.d:1018 | 5 | done | Acts when the pointer enters a terminal |
 | `background-image` | s | `''` | application.d:332 | 3 | done |  |
 | `background-image-mode` | enum Tilix.Background.Image.Mode | `'scale'` | appwindow.d:2032 | 3 | done |  |
 | `background-image-scale` | enum Tilix.Background.Image.Scale | `'bilinear'` | appwindow.d:2047 | 3 | partial | GTK 4 has fewer filters: maps to nearest, linear, trilinear |
@@ -171,15 +171,15 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `quake-tab-position` | enum Tilix.Position | `'top'` | appwindow.d:1292 | 7 | todo |  |
 | `quake-keep-on-top` | b | `true` | appwindow.d:1226 | 7 | todo | X11 only |
 | `quake-window-position` | enum Tilix.QuakePosition | `'top'` | appwindow.d:1413 | 7 | todo | X11 only |
-| `advanced-paste-replace-tabs` | b | `false` | terminal/advpaste.d:105 | 5 | todo |  |
-| `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | todo |  |
-| `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | todo |  |
+| `advanced-paste-replace-tabs` | b | `false` | terminal/advpaste.d:105 | 5 | done |  |
+| `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | done |  |
+| `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | done |  |
 | `tilix-import-offered` | b | `false` | new | 3 | done | Not in Tilix: remembers that the import was offered |
 | `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | done |  |
 | `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | partial | URL building is unit tested; not run with a real proxy |
-| `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | todo |  |
+| `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | done |  |
 | `process-monitor` | b | `false` | application.d:504 | 6 | todo |  |
-| `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | todo |  |
+| `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | done |  |
 | `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
 | `triggers-lines` | i | `256` | terminal/terminal.d:2392 | 6 | todo |  |
 | `trigger-unlimit-lines` | b | `false` | terminal/terminal.d:2395 | 6 | todo |  |
@@ -199,7 +199,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `cursor-blink-mode` | enum Tilix.Cursor.BlinkMode | `'system'` | terminal/terminal.d:2352 | 1 | done |  |
 | `cursor-shape` | enum Tilix.Cursor.Shape | `'block'` | terminal/terminal.d:2245 | 1 | done |  |
 | `text-blink-mode` | enum Tilix.Text.BlinkMode | `'always'` | terminal/terminal.d:2437 | 1 | done |  |
-| `terminal-bell` | enum Tilix.Bell.Mode | `'sound'` | terminal/terminal.d:1200 | 5 | partial | Sound works through VTE and was not heard in a test; bell icon follows in M5 |
+| `terminal-bell` | enum Tilix.Bell.Mode | `'sound'` | terminal/terminal.d:1200 | 5 | done | Sound works through VTE and was not heard in a test. The icon is a spinner in the title bar, as in Tilix |
 | `allow-bold` | b | `true` | terminal/terminal.d:2239 | 1 | done |  |
 | `bold-is-bright` | b | `true` | terminal/terminal.d:2442 | 1 | done |  |
 | `rewrap-on-resize` | b | `true` | terminal/terminal.d:2242 | 1 | done |  |
@@ -234,7 +234,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `custom-command` | s | `''` | terminal/terminal.d:2725 | 1 | done |  |
 | `encoding` | s | `'UTF-8'` | terminal/terminal.d:756 | 1 | done |  |
 | `automatic-switch` | as | `[]` | prefeditor/profileeditor.d:1400 | 6 | todo |  |
-| `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | todo |  |
+| `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | done |  |
 | `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
 | `badge-text` | s | `''` | terminal/terminal.d:620 | 6 | todo |  |
 | `badge-color` | s | `'#ffffff'` | terminal/terminal.d:2403 | 6 | todo |  |
@@ -291,7 +291,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | todo |  |
 | About dialog | application.d:167 | 1 | done |  |
 | Shortcuts window (86 entries) | application.d:167 | 4 | done | 85 entries, without the dropped Nautilus shortcut |
-| VTE configuration warning | application.d:880 | 5 | todo |  |
+| VTE configuration warning | application.d:880 | 5 | done | Checked once per terminal, 2 seconds after its first output. Not for custom commands |
 | Theme variant, follows system dark mode live | application.d:485 | 3 | done |  |
 | Background image (scale, tile, center, stretch) behind the session | session.d:1005 | 3 | done | Widget below transparent terminals instead of a draw signal |
 | Theme-specific CSS (Ambiance, Radiance, Arc, Lavender, Adwaita) | application.d:469 | - | dropped | Targets GTK 3 themes |
@@ -304,9 +304,9 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Header bar: session count, new session, split buttons, find, menu | appwindow.d:311 | 2 | partial | Find button follows in milestone 5 |
+| Header bar: session count, new session, split buttons, find, menu | appwindow.d:311 | 2 | done |  |
 | Window menu | appwindow.d:681 | 2 | partial | Preferences, shortcuts window and later features follow with their milestones. Detach Terminal is added |
-| Editable window title | customtitle.d:110 | 5 | todo |  |
+| Editable window title | customtitle.d:110 | 5 | done | Only with the normal window style, as in Tilix |
 | Window styles: normal, no CSD, no toolbar, borderless | appwindow.d:214 | 3 | done |  |
 | Split right / down / auto | session.d:1491 | 2 | done |  |
 | Panes keep ratio on window resize | session.d:1631 | 2 | done | Custom ratio-based split widget |
@@ -333,8 +333,8 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Move across sessions and windows | terminal/terminal.d:3142 | 2 | done |  |
 | Detach by dropping outside | terminal/terminal.d:3283 | 2 | done | Uses drag-cancel; new window is placed by the desktop. A Detach menu item is added |
 | Drag sidebar row or tab to another window | sidebar.d:139 | 2 | done | Dropping a session on a terminal or tab moves it there |
-| Drop files (quoted) or text | terminal/terminal.d:3390 | 5 | todo |  |
-| Drop a color to change the profile background | terminal/terminal.d:3433 | 5 | todo |  |
+| Drop files (quoted) or text | terminal/terminal.d:3390 | 5 | done | Inserted like a paste, so text also gets the unsafe paste check |
+| Drop a color to change the profile background | terminal/terminal.d:3433 | 5 | done |  |
 
 ## Terminal
 
@@ -343,22 +343,22 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Shell lookup, login shell, custom command | terminal/terminal.d:2667 | 1 | done |  |
 | Exit action: close, restart, hold with Relaunch bar | terminal/terminal.d:1780 | 1 | done |  |
 | Spawn error bar | terminal/terminal.d:2636 | 1 | done |  |
-| Title bar: menu, close, maximize, sync, read-only, new-output, bell icons | terminal/terminal.d:348 | 2 | partial | Close, maximize, read-only and new-output icons work. Menu and sync follow in milestone 5, bell too |
-| Title menu | terminal/terminal.d:826 | 5 | todo |  |
-| Context menu | terminal/terminal.d:1805 | 5 | todo |  |
+| Title bar: menu, close, maximize, sync, read-only, new-output, bell icons | terminal/terminal.d:348 | 2 | done |  |
+| Title menu | terminal/terminal.d:826 | 5 | done | Password, bookmarks and silence entries follow with their features |
+| Context menu | terminal/terminal.d:1805 | 5 | done | With a hidden title bar it also holds the title menu, as in Tilix |
 | Zoom in 0.1 steps | terminal/terminal.d:3730 | 1 | done |  |
-| Ctrl+scroll zoom | terminal/terminal.d:1753 | 5 | todo |  |
-| Middle-click paste, copy on select | terminal/terminal.d:1066 | 5 | todo |  |
-| Unsafe paste warning | terminal/terminal.d:1433 | 5 | todo |  |
-| Advanced paste dialog | terminal/advpaste.d | 5 | todo |  |
-| Ctrl+C bound to copy sends ^C without a selection | terminal/terminal.d:1025 | 5 | todo |  |
-| Search bar | terminal/search.d | 5 | todo |  |
-| Links: OSC 8, URL, email, VoIP, news/man | terminal/regex.d:140 | 5 | todo |  |
-| Custom links | terminal/terminal.d:2580 | 5 | todo |  |
-| Synchronized input | terminal/terminal.d:4012 | 5 | todo | Forwards VTE commit text; GTK 4 cannot replay key events |
-| Read-only, save output, reset, insert number | terminal/terminal.d:492 | 5 | todo |  |
-| Layout options dialog | terminal/layout.d | 5 | todo |  |
-| Show file browser | terminal/terminal.d:665 | 5 | todo |  |
+| Ctrl+scroll zoom | terminal/terminal.d:1753 | 5 | done |  |
+| Middle-click paste, copy on select | terminal/terminal.d:1066 | 5 | done |  |
+| Unsafe paste warning | terminal/terminal.d:1433 | 5 | done | As in Tilix a terminal stops asking after the first "Paste Anyway" |
+| Advanced paste dialog | terminal/advpaste.d | 5 | done |  |
+| Ctrl+C bound to copy sends ^C without a selection | terminal/terminal.d:1025 | 5 | done |  |
+| Search bar | terminal/search.d | 5 | done | `search-default-match-as-regex` works, which Tilix ignores |
+| Links: OSC 8, URL, email, VoIP, news/man | terminal/regex.d:140 | 5 | done | Patterns and test table from Tilix |
+| Custom links | terminal/terminal.d:2580 | 5 | done | Text from the terminal reaches the command as arguments, never as code. Also `${title}` and the other variables |
+| Synchronized input | terminal/terminal.d:4012 | 5 | done | Forwards the text VTE sends, without answers of the terminal and mouse events. Programs in different key modes may read arrow keys differently. Typing in a read-only terminal reaches no other one |
+| Read-only, save output, reset, insert number | terminal/terminal.d:492 | 5 | done |  |
+| Layout options dialog | terminal/layout.d | 5 | partial | Title and command. The badge field follows with badges in milestone 6 |
+| Show file browser | terminal/terminal.d:665 | 5 | done |  |
 | Unfocused dimming | terminal/terminal.d:2189 | 3 | done |  |
 | Badges | terminal/terminal.d:3478 | 6 | todo |  |
 | Margin line | terminal/terminal.d:3504 | 6 | todo |  |
@@ -382,9 +382,9 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `${hostname}` | constants.d:128 | 1 | done |  |
 | `${username}` | constants.d:129 | 1 | partial | Always empty until triggers (M6) can report a user |
 | `${process}` | constants.d:130 | 6 | todo |  |
-| `${status.readonly}` | constants.d:131 | 5 | todo |  |
-| `${status.silence}` | constants.d:132 | 5 | todo |  |
-| `${status.input-sync}` | constants.d:133 | 5 | todo |  |
+| `${status.readonly}` | constants.d:131 | 5 | done |  |
+| `${status.silence}` | constants.d:132 | 5 | partial | Always false until the silence monitor in milestone 6 |
+| `${status.input-sync}` | constants.d:133 | 5 | done |  |
 | `${terminalCount}` | constants.d:167 | 2 | done |  |
 | `${terminalNumber}` | constants.d:168 | 2 | done |  |
 | `${activeTerminalTitle}` | constants.d:169 | 2 | done |  |
@@ -397,17 +397,17 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Global page | prefeditor/prefdialog.d:1521 | 4 | done | Search, paste, copy on select and notification settings are saved, but act only from milestones 5 and 6 |
+| Global page | prefeditor/prefdialog.d:1521 | 4 | done | Notification settings are saved, but act only from milestone 6 |
 | Appearance page | prefeditor/prefdialog.d:1155 | 4 | done | Adds a switch for `enable-transparency`, which Tilix no longer shows |
 | Quake page | prefeditor/prefdialog.d:1337 | 4 | done | Settings without effect are disabled on Wayland. They start to work with quake mode in milestone 7 |
 | Bookmarks page | prefeditor/bookmarkeditor.d:38 | 7 | todo | Moved to milestone 7, where bookmarks are |
 | Shortcuts page with search and conflict handling | prefeditor/prefdialog.d:769 | 4 | done | Without the dropped Nautilus shortcut. Keys that type text need a modifier |
-| Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | done | The menu itself comes in milestone 5 |
+| Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | done |  |
 | Advanced page | prefeditor/prefdialog.d:1661 | 4 | done | Adds the line limit for triggers, which Tilix has but never shows |
-| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | done | More colors are on the page instead of in a popover. Margin, badge, silence and switching rules act from milestones 5 and 6 |
+| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | done | More colors are on the page instead of in a popover. Margin, badge, silence and switching rules act from milestone 6 |
 | Create, clone, delete, set default profile | preferences.d:328 | 4 | done |  |
 | Color scheme list and export | prefeditor/profileeditor.d:943 | 4 | done | Exported colors have 8 bits per channel |
-| Custom links editor | prefeditor/advdialog.d:197 | 4 | done | Links work from milestone 5 |
+| Custom links editor | prefeditor/advdialog.d:197 | 4 | done |  |
 | Triggers editor | prefeditor/advdialog.d:367 | 4 | done | Triggers work from milestone 6 |
 | Title editor with variables menu | prefeditor/titleeditor.d:100 | 4 | done |  |
 
@@ -426,7 +426,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Session JSON, both directions | session.d:830 | 2 | done |  |
 | Color scheme JSON | colorschemes.d:172 | 3 | done |  |
 | bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
-| Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | todo |  |
+| Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | done | Used by links. Triggers follow in milestone 6 |
 | `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
 | `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | todo |  |
 | Proxy variables | terminal/terminal.d:3097 | 1 | done |  |
@@ -438,24 +438,24 @@ Fixed by default; file formats stay compatible.
 
 | Bug | D source | M | Decision | Status |
 |---|---|---|---|---|
-| Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands | todo |
+| Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands. Done for custom links, triggers follow | partial |
 | Rejected option combinations still open a window | cmdparams.d:208 | 2 | fix | done |
 | Scheme matching compares fg/bg only when theme colors are on | colorschemes.d:106 | 3 | fix | done |
 | New bookmarks always saved as SSH | bookmark/bmeditor.d:455 | 7 | fix | todo |
 | Bookmarks saved only at exit | application.d:547 | 7 | fix | todo |
 | Tab close button skips the process prompt | appwindow.d:755 | 2 | fix | done |
 | Trigger ${...} values freeze at first use | terminal/terminal.d:1685 | 6 | fix | todo |
-| `$1` replaced inside `$10` | terminal/regex.d:158 | 5 | fix | todo |
-| Bracketed paste lost in synchronized panes | terminal/terminal.d:4031 | 5 | fix | todo |
-| Deferred bell reappears on each session switch | terminal/terminal.d:3935 | 5 | fix | todo |
-| Loaded read-only terminal shows no lock | terminal/terminal.d:4095 | 5 | fix | todo |
-| Save dialog default name logic reversed | terminal/terminal.d:3680 | 5 | fix | todo |
+| `$1` replaced inside `$10` | terminal/regex.d:158 | 5 | fix | done |
+| Bracketed paste lost in synchronized panes | terminal/terminal.d:4031 | 5 | fix | done |
+| Deferred bell reappears on each session switch | terminal/terminal.d:3935 | 5 | fix | done |
+| Loaded read-only terminal shows no lock | terminal/terminal.d:4095 | 5 | fix | done |
+| Save dialog default name logic reversed | terminal/terminal.d:3680 | 5 | fix | done |
 | Proxy URL with credentials starts with a stray @ | terminal/terminal.d:3112 | 1 | fix | done |
-| Advanced paste label says spaces to tabs | terminal/advpaste.d:104 | 5 | fix | todo |
-| Search focus-out wired to focus-in | terminal/search.d:273 | 5 | fix | todo |
-| Search arrow tooltips swapped | terminal/search.d:140 | 5 | fix | todo |
+| Advanced paste label says spaces to tabs | terminal/advpaste.d:104 | 5 | fix | done |
+| Search focus-out wired to focus-in | terminal/search.d:273 | 5 | fix | done |
+| Search arrow tooltips swapped | terminal/search.d:140 | 5 | fix | done |
 | Deleted passwords reappear when filtering | terminal/password.d:224 | 7 | fix | todo |
-| Custom links always caseless when reading groups | terminal/regex.d:217 | 5 | fix | todo |
+| Custom links always caseless when reading groups | terminal/regex.d:217 | 5 | fix | done |
 | Flatpak drops variables containing = | terminal/terminal.d:2911 | 8 | fix | todo |
 | New-output icon only works with triggers defined | terminal/terminal.d:1627 | 2 | fix | done |
 | Changing session-name renames every open session | session.d:767 | 3 | fix: only sessions still using the template | done |
@@ -521,3 +521,17 @@ Automated runs used a virtual X11 display without a window manager or compositor
 - [ ] Change a shortcut to a combination the desktop uses itself, such as Super+T. On Wayland the desktop may ask for permission.
 - [ ] Your own profiles and color schemes from Tilix are listed, and the scheme in use is recognized.
 - [ ] Look of the window in light and dark mode.
+
+### Milestone 5
+
+- [ ] Links: Ctrl+click opens your browser, mail program and file manager; right-click offers Open and Copy.
+- [ ] Your own custom links, if you use any. `$1` in single quotes no longer expands.
+- [ ] Synchronize Input from the window menu: type, use arrow keys and Ctrl+C, paste, and try an editor in all terminals.
+- [ ] Synchronized input with dead keys, compose or an input method.
+- [ ] Copy and paste to and from other programs, including middle click and `copy-on-select`.
+- [ ] Drop files from your file manager and text from a browser on a terminal.
+- [ ] Ctrl+scroll zoom with a touchpad, with `control-scroll-zoom` on.
+- [ ] Bell: with "icon" in the profile, `printf '\a'` shows a spinner in the title bar.
+- [ ] Window title: one click edits it, a double click still maximizes, dragging still moves the window.
+- [ ] Look of menus, search bar and dialogs in light and dark.
+- [ ] Menu and focus on Wayland: title menu, context menu, clipboard and drops.

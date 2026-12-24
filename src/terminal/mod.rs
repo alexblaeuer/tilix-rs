@@ -5,20 +5,32 @@
 //! One terminal with its title bar.
 
 mod appearance;
+mod clipboard;
 pub mod dnd;
+mod links;
+mod menus;
 mod process;
+mod regex;
+mod search;
 mod spawn;
+mod sync;
+mod tools;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
 
 use gio::prelude::*;
+use gtk::gdk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
+use self::links::{Kind, Link};
+use self::search::Search;
+use crate::prefs::{self, Page};
 use crate::session::{Session, Side, TerminalRecord};
-use crate::{prefs, profile, settings, title};
+use crate::window::Window;
+use crate::{profile, settings, title};
 
 const MAX_ZOOM: f64 = 5.0;
 const MIN_ZOOM: f64 = 0.1;
@@ -37,6 +49,24 @@ mod imp {
         pub maximize_button: gtk::Button,
         pub read_only_icon: gtk::Image,
         pub new_output_icon: gtk::Image,
+        pub title_button: gtk::MenuButton,
+        pub sync_button: gtk::ToggleButton,
+        pub search: Search,
+        /// What VTE's tags for matching text stand for.
+        pub link_kinds: RefCell<Vec<(i32, Kind)>>,
+        /// The link under the pointer when it was last clicked.
+        pub link: RefCell<Option<Link>>,
+        /// Whether this terminal takes part when the session synchronizes input.
+        pub sync_override: Cell<bool>,
+        /// Set while we send input that the other terminals must not get.
+        pub feeding: Cell<bool>,
+        pub unsafe_paste_allowed: Cell<bool>,
+        pub output_file: RefCell<Option<gio::File>>,
+        pub bell_icon: gtk::Spinner,
+        pub bell_count: Cell<u32>,
+        /// The bell rang while the terminal was hidden.
+        pub bell_missed: Cell<bool>,
+        pub config_checked: Cell<bool>,
         pub drop_hint: gtk::Box,
         pub drop_side: Cell<Option<Side>>,
         pub actions: gio::SimpleActionGroup,
@@ -114,14 +144,22 @@ impl TerminalPane {
                 PathBuf::from(&record.directory)
             });
 
+        imp.sync_override.set(record.synchronized_input);
         pane.build_ui();
         pane.use_profile(&record.profile);
         pane.add_actions();
+        pane.set_up_menus();
         pane.watch_settings();
         pane.apply_global_settings();
         pane.set_initial_size();
-        pane.set_read_only(record.read_only);
+        if record.read_only {
+            pane.actions()
+                .change_action_state("read-only", &true.to_variant());
+        }
         pane.watch_terminal();
+        pane.watch_clicks();
+        pane.watch_input();
+        pane.watch_bell();
         pane.set_up_drag_and_drop();
         pane.spawn();
         pane
@@ -139,6 +177,7 @@ impl TerminalPane {
             title: imp.title_override.borrow().clone(),
             command: imp.command.borrow().clone(),
             read_only: !imp.vte.is_input_enabled(),
+            synchronized_input: imp.sync_override.get(),
             extra: imp.extra.borrow().clone(),
         }
     }
@@ -162,6 +201,10 @@ impl TerminalPane {
     /// The session this pane is in. Panes are its direct children.
     pub fn session(&self) -> Option<Session> {
         self.parent().and_downcast()
+    }
+
+    fn window(&self) -> Option<Window> {
+        self.root().and_downcast()
     }
 
     pub fn number(&self) -> usize {
@@ -202,6 +245,7 @@ impl TerminalPane {
     fn set_read_only(&self, read_only: bool) {
         self.vte().set_input_enabled(!read_only);
         self.imp().read_only_icon.set_visible(read_only);
+        self.queue_title_update();
     }
 
     fn set_action_enabled(&self, name: &str, enabled: bool) {
@@ -233,9 +277,20 @@ impl TerminalPane {
         let imp = self.imp();
         imp.title_label
             .set_ellipsize(gtk::pango::EllipsizeMode::Start);
-        imp.title_label.set_hexpand(true);
         imp.title_bar.add_css_class("tilix-terminal-title");
-        imp.title_bar.append(&imp.title_label);
+        let title = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        title.append(&imp.title_label);
+        title.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
+        imp.title_button.set_child(Some(&title));
+        imp.title_button.set_has_frame(false);
+        imp.title_button.set_focus_on_click(false);
+        imp.title_bar.append(&imp.title_button);
+        // Keeps room to click and drag, also next to a long title.
+        let space = gtk::Box::builder().hexpand(true).width_request(24).build();
+        imp.title_bar.append(&space);
+        imp.bell_icon.set_tooltip_text(Some("Terminal bell"));
+        imp.bell_icon.set_visible(false);
+        imp.title_bar.append(&imp.bell_icon);
         for (image, icon, tooltip) in [
             (&imp.new_output_icon, "insert-text-symbolic", "New output"),
             (&imp.read_only_icon, "changes-prevent-symbolic", "Read-Only"),
@@ -246,11 +301,18 @@ impl TerminalPane {
             imp.title_bar.append(image);
         }
         self.set_maximized(false);
+        imp.sync_button.set_icon_name("input-keyboard-symbolic");
+        imp.sync_button.set_visible(false);
+        self.set_sync_override(imp.sync_override.get());
         let close_button = gtk::Button::builder()
             .icon_name("window-close-symbolic")
             .tooltip_text("Close")
             .build();
         for (button, action) in [
+            (
+                imp.sync_button.upcast_ref::<gtk::Button>(),
+                "terminal.sync-input-override",
+            ),
             (&imp.maximize_button, "terminal.maximize"),
             (&close_button, "terminal.close"),
         ] {
@@ -273,16 +335,18 @@ impl TerminalPane {
         imp.overlay.set_child(Some(&imp.scrolled));
 
         self.append(&imp.title_bar);
+        self.build_search();
         self.append(&imp.overlay);
 
-        let click = gtk::GestureClick::new();
+        let click = gtk::GestureClick::builder().button(0).build();
         click.connect_pressed(glib::clone!(
             #[weak(rename_to = pane)]
             self,
-            move |_, presses, _, _| {
-                pane.vte().grab_focus();
-                if presses == 2 {
-                    pane.toggle_maximized();
+            move |click, presses, _, _| match click.current_button() {
+                gdk::BUTTON_MIDDLE if pane.global().boolean("middle-click-close") => pane.close(),
+                gdk::BUTTON_PRIMARY if presses == 2 => pane.toggle_maximized(),
+                _ => {
+                    pane.vte().grab_focus();
                 }
             }
         ));
@@ -304,7 +368,8 @@ impl TerminalPane {
             self,
             move |_| pane.set_focused(false)
         ));
-        imp.vte.add_controller(focus);
+        // Includes the search bar and the menus.
+        self.add_controller(focus);
     }
 
     fn set_initial_size(&self) {
@@ -331,14 +396,45 @@ impl TerminalPane {
     }
 
     fn add_actions(&self) {
+        self.add_action("find", |p| p.show_search(true));
+        self.add_action("find-next", |p| p.find(true));
+        self.add_action("find-previous", |p| p.find(false));
+        self.add_toggle("toggle-find", false, Self::show_search);
         self.add_action("copy", |p| p.copy(vte4::Format::Text));
         self.add_action("copy-as-html", |p| p.copy(vte4::Format::Html));
-        self.add_action("paste", |p| p.vte().paste_clipboard());
-        self.add_action("paste-primary", |p| p.vte().paste_primary());
+        self.add_action("paste", |p| {
+            p.paste_from(&WidgetExt::display(p).clipboard());
+        });
+        self.add_action("paste-primary", |p| {
+            p.paste_from(&WidgetExt::display(p).primary_clipboard());
+        });
+        self.add_action("advanced-paste", |p| {
+            p.paste_to_terminal(&WidgetExt::display(p).clipboard(), true);
+        });
         self.add_action("select-all", |p| p.vte().select_all());
         self.add_action("unselect-all", |p| p.vte().unselect_all());
-        self.add_action("reset", |p| p.vte().reset(false, false));
-        self.add_action("reset-and-clear", |p| p.vte().reset(true, true));
+        self.add_action("open-link", Self::open_link);
+        self.add_action("copy-link", Self::copy_link);
+        self.add_action("reset", |p| {
+            p.here_and_synchronized(|p| p.vte().reset(false, false));
+        });
+        self.add_action("reset-and-clear", |p| {
+            p.here_and_synchronized(|p| p.vte().reset(true, true));
+        });
+        self.add_action("layout", Self::ask_layout_options);
+        self.add_toggle("read-only", false, Self::set_read_only);
+        self.add_toggle(
+            "sync-input-override",
+            self.imp().sync_override.get(),
+            Self::set_sync_override,
+        );
+        self.add_action("insert-number", |p| {
+            p.here_and_synchronized(|p| p.feed(&p.number().to_string()));
+        });
+        self.add_action("save", Self::ask_file_for_output);
+        self.add_action("file-browser", |p| {
+            p.launch_file(&gio::File::for_path(p.local_directory()));
+        });
         self.add_action("zoom-in", |p| p.zoom(ZOOM_STEP));
         self.add_action("zoom-out", |p| p.zoom(-ZOOM_STEP));
         self.add_action("zoom-normal", |p| p.vte().set_font_scale(1.0));
@@ -350,25 +446,50 @@ impl TerminalPane {
         self.add_action("maximize", Self::toggle_maximized);
         self.add_action("title-style", Self::cycle_title_style);
         self.add_action("profile-preference", |pane| {
-            let app = gio::Application::default().and_downcast::<gtk::Application>();
-            if let Some(app) = app {
-                prefs::show(&app, Some(&pane.profile_uuid()));
-            }
+            show_preferences(Page::Profile(&pane.profile_uuid()));
         });
+        self.add_action("encoding-preference", |_| show_preferences(Page::Encoding));
+        self.add_choice("profile-select", &self.profile_uuid(), |pane, uuid| {
+            pane.select_profile(uuid);
+            pane.profile_uuid()
+        });
+        self.add_choice("encoding-select", &self.encoding(), |pane, encoding| {
+            pane.set_encoding(encoding);
+            pane.encoding()
+        });
+    }
 
-        let uuid = self.profile_uuid().to_variant();
-        let select = gio::SimpleAction::new_stateful("profile-select", Some(uuid.type_()), &uuid);
-        select.connect_activate(glib::clone!(
+    /// Adds an action that switches something on and off.
+    fn add_toggle(&self, name: &str, on: bool, run: impl Fn(&Self, bool) + 'static) {
+        let action = gio::SimpleAction::new_stateful(name, None, &on.to_variant());
+        action.connect_change_state(glib::clone!(
             #[weak(rename_to = pane)]
             self,
-            move |action, uuid| {
-                if let Some(uuid) = uuid.and_then(|v| v.get::<String>()) {
-                    pane.select_profile(&uuid);
-                    action.set_state(&pane.profile_uuid().to_variant());
+            move |action, state| {
+                if let Some(on) = state.and_then(|s| s.get::<bool>()) {
+                    action.set_state(&on.to_variant());
+                    run(&pane, on);
                 }
             }
         ));
-        self.actions().add_action(&select);
+        self.actions().add_action(&action);
+    }
+
+    /// Adds an action that selects one of several values. `run` returns the value
+    /// that is in use afterwards.
+    fn add_choice(&self, name: &str, value: &str, run: impl Fn(&Self, &str) -> String + 'static) {
+        let state = value.to_variant();
+        let action = gio::SimpleAction::new_stateful(name, Some(state.type_()), &state);
+        action.connect_activate(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |action, value| {
+                if let Some(value) = value.and_then(|v| v.str()) {
+                    action.set_state(&run(&pane, value).to_variant());
+                }
+            }
+        ));
+        self.actions().add_action(&action);
     }
 
     /// Changes the title style of all terminals, as in Tilix.
@@ -399,13 +520,6 @@ impl TerminalPane {
     pub fn detach(&self) {
         if let Some(session) = self.session() {
             session.detach_pane(self);
-        }
-    }
-
-    /// Copying an empty selection would clear what the clipboard holds.
-    fn copy(&self, format: vte4::Format) {
-        if self.vte().has_selection() {
-            self.vte().copy_clipboard_format(format);
         }
     }
 
@@ -464,12 +578,18 @@ impl TerminalPane {
             self,
             move |_| pane.output_changed()
         ));
+        vte.connect_selection_changed(glib::clone!(
+            #[weak(rename_to = pane)]
+            self,
+            move |_| pane.selection_changed()
+        ));
     }
 
     /// Shows that there is something new below the visible part.
     fn output_changed(&self) {
         let below = !self.is_at_bottom();
         self.imp().new_output_icon.set_visible(below);
+        self.check_configuration_later();
         if let Some(session) = self.session() {
             session.output_changed();
         }
@@ -609,6 +729,9 @@ impl TerminalPane {
             "columns" => vte.column_count().to_string(),
             "rows" => vte.row_count().to_string(),
             "status.readonly" => (!vte.is_input_enabled()).to_string(),
+            // Follows with the silence monitor.
+            "status.silence" => false.to_string(),
+            "status.input-sync" => self.is_synchronized().to_string(),
             _ => return None,
         })
     }
@@ -647,6 +770,13 @@ impl TerminalPane {
         if let Some(session) = self.session() {
             session.title_changed();
         }
+    }
+}
+
+fn show_preferences(page: Page) {
+    let app = gio::Application::default().and_downcast::<gtk::Application>();
+    if let Some(app) = app {
+        prefs::show(&app, Some(page));
     }
 }
 

@@ -40,6 +40,7 @@ const PROFILE_KEYS: &[&str] = &[
     "cjk-utf8-ambiguous-width",
     "select-by-word-chars",
     "terminal-title",
+    "custom-hyperlinks",
 ];
 
 const GLOBAL_KEYS: &[&str] = &[
@@ -134,6 +135,8 @@ impl TerminalPane {
                 }
                 self.update_title_bar_visibility();
             }
+            "custom-hyperlinks" => self.load_links(),
+            "always-use-regex-in-search" => self.search_setting_changed(),
             _ => {}
         }
     }
@@ -158,7 +161,16 @@ impl TerminalPane {
             // VTE deprecates these three but still supports them. The bindings
             // leave them out, so they are set as properties.
             "allow-bold" | "rewrap-on-resize" => vte.set_property(key, profile.boolean(key)),
-            "encoding" => vte.set_property(key, profile.string(key).as_str()),
+            "encoding" => {
+                self.set_encoding(&profile.string(key));
+                // The first time comes before there are actions.
+                if let Some(action) = self.actions().lookup_action("encoding-select")
+                    && let Ok(action) = action.downcast::<gio::SimpleAction>()
+                {
+                    action.set_state(&self.encoding().to_variant());
+                }
+            }
+            "custom-hyperlinks" => self.load_links(),
             "cursor-shape" => vte.set_cursor_shape(match profile.string(key).as_str() {
                 "ibeam" => vte4::CursorShape::Ibeam,
                 "underline" => vte4::CursorShape::Underline,
@@ -223,6 +235,17 @@ impl TerminalPane {
             "terminal-title" => self.queue_title_update(),
             _ => {}
         }
+    }
+
+    // Deprecated in VTE, like the settings above.
+
+    pub(super) fn encoding(&self) -> String {
+        let encoding = self.vte().property::<Option<String>>("encoding");
+        encoding.unwrap_or_default()
+    }
+
+    pub(super) fn set_encoding(&self, encoding: &str) {
+        self.vte().set_property("encoding", encoding);
     }
 
     fn apply_font(&self) {
