@@ -67,6 +67,29 @@ pub fn prepare(
     Command { script, values }
 }
 
+/// Does the same for text that is not a command, where quotes mean nothing.
+pub fn expand(
+    template: &str,
+    groups: &[String],
+    lookup: impl Fn(&str) -> Option<String>,
+) -> String {
+    let mut out = String::new();
+    let mut rest = template;
+    while let Some(at) = rest.find('$') {
+        out.push_str(&rest[..at]);
+        rest = &rest[at + 1..];
+        match variable(rest, groups, &lookup) {
+            Some((value, used)) => {
+                out.push_str(&value);
+                rest = &rest[used..];
+            }
+            None => out.push('$'),
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The value of what follows a dollar sign, and how long that is.
 fn variable(
     text: &str,
@@ -96,14 +119,23 @@ fn variable(
 impl Command {
     /// Starts the command without waiting for it.
     pub fn run(&self, directory: &Path) -> Result<(), glib::Error> {
-        let launcher = gio::SubprocessLauncher::new(gio::SubprocessFlags::NONE);
+        self.start(directory, gio::SubprocessFlags::NONE)
+            .map(|_| ())
+    }
+
+    pub fn start(
+        &self,
+        directory: &Path,
+        flags: gio::SubprocessFlags,
+    ) -> Result<gio::Subprocess, glib::Error> {
+        let launcher = gio::SubprocessLauncher::new(flags);
         if directory.is_dir() {
             launcher.set_cwd(directory);
         }
         let mut argv = vec!["/bin/sh", "-c", &self.script, "sh"];
         argv.extend(self.values.iter().map(String::as_str));
         let argv: Vec<&std::ffi::OsStr> = argv.into_iter().map(AsRef::as_ref).collect();
-        launcher.spawn(&argv).map(|_| ())
+        launcher.spawn(&argv)
     }
 }
 
@@ -166,6 +198,19 @@ mod tests {
         assert_eq!(output("printf '%s ' $0 $1 $10x", &groups), "g0 g1 g10x ");
         // Not the value that happens to be in second place.
         assert_eq!(output("printf %s-%s $0 $2", &["all"]), "all-");
+    }
+
+    #[test]
+    fn text_without_a_shell() {
+        let groups = ["a b".to_owned(), "$1 ${title}".to_owned()];
+        let expand = |text| {
+            expand(text, &groups, |name| {
+                (name == "title").then(|| "T".to_owned())
+            })
+        };
+        // Values are not looked at again.
+        assert_eq!(expand("'$0' ${1} $2."), "'a b' $1 ${title} .");
+        assert_eq!(expand("${title} ${x} $title $"), "T ${x} $title $");
     }
 
     #[test]

@@ -56,6 +56,7 @@ mod imp {
         pub global: OnceCell<gio::Settings>,
         /// What the session looked like when it was last visible.
         pub thumbnail: RefCell<Option<gtk::gdk::Paintable>>,
+        pub messages: RefCell<Vec<String>>,
         pub has_new_output: Cell<bool>,
     }
 
@@ -351,9 +352,20 @@ impl Session {
         self.imp().has_new_output.get()
     }
 
+    /// Notifications that came while another session was shown.
+    pub fn messages(&self) -> Vec<String> {
+        self.imp().messages.borrow().clone()
+    }
+
+    pub fn add_message(&self, text: &str) {
+        self.imp().messages.borrow_mut().push(text.to_owned());
+        self.title_changed();
+    }
+
     /// Called when the session becomes the visible one.
     pub fn shown(&self) {
         self.imp().has_new_output.set(false);
+        self.imp().messages.take();
     }
 
     pub fn thumbnail(&self) -> Option<gtk::gdk::Paintable> {

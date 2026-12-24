@@ -44,6 +44,7 @@ impl TerminalPane {
             #[weak(rename_to = pane)]
             self,
             move |_, text, size| {
+                pane.note_prompt(text);
                 if pane.imp().feeding.get() || !pane.is_synchronized() || is_reply(text) {
                     return;
                 }

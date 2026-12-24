@@ -17,6 +17,14 @@ use crate::terminal::dnd;
 const PICTURE_WIDTH: i32 = 200;
 const PICTURE_HEIGHT: i32 = 130;
 
+/// A session with the parts of its row that change.
+pub struct Row {
+    session: Session,
+    name: gtk::Label,
+    count: gtk::Label,
+    new_output: gtk::Image,
+}
+
 mod imp {
     use super::*;
 
@@ -26,7 +34,7 @@ mod imp {
         pub list: gtk::ListBox,
         /// Fills the rest of the window to notice clicks outside.
         pub outside: gtk::Box,
-        pub rows: RefCell<Vec<(Session, gtk::Label)>>,
+        pub rows: RefCell<Vec<Row>>,
         pub window: OnceCell<glib::WeakRef<Window>>,
         pub open: Cell<bool>,
     }
@@ -157,13 +165,13 @@ impl Sidebar {
 
     fn position(&self, session: Option<&Session>) -> Option<i32> {
         let rows = self.imp().rows.borrow();
-        let index = rows.iter().position(|(s, _)| Some(s) == session)?;
+        let index = rows.iter().position(|row| Some(&row.session) == session)?;
         i32::try_from(index).ok()
     }
 
     fn choose(&self, index: i32) {
         let row = usize::try_from(index).ok();
-        let session = row.and_then(|i| self.imp().rows.borrow().get(i).map(|r| r.0.clone()));
+        let session = row.and_then(|i| self.imp().rows.borrow().get(i).map(|r| r.session.clone()));
         if let (Some(window), Some(session)) = (self.window(), session) {
             self.close();
             window.show_session(&session);
@@ -200,14 +208,17 @@ impl Sidebar {
             .rows
             .borrow()
             .iter()
-            .map(|r| r.0.clone())
+            .map(|r| r.session.clone())
             .collect();
         if shown != sessions {
             self.rebuild();
             self.focus_current();
         }
-        for (index, (session, label)) in self.imp().rows.borrow().iter().enumerate() {
-            label.set_text(&format!("{}  {}", index + 1, session.display_name()));
+        for (index, row) in self.imp().rows.borrow().iter().enumerate() {
+            let name = row.session.display_name();
+            row.name.set_text(&format!("{}  {name}", index + 1));
+            row.new_output.set_visible(row.session.has_new_output());
+            super::show_count(&row.count, &row.session.messages());
         }
     }
 
@@ -219,16 +230,16 @@ impl Sidebar {
             .sessions()
             .into_iter()
             .map(|session| {
-                let (row, label) = self.new_row(&session, current.as_ref() == Some(&session));
-                self.imp().list.append(&row);
-                (session, label)
+                let (widget, row) = self.new_row(&session, current.as_ref() == Some(&session));
+                self.imp().list.append(&widget);
+                row
             })
             .collect();
         self.imp().rows.replace(rows);
         self.update();
     }
 
-    fn new_row(&self, session: &Session, current: bool) -> (gtk::ListBoxRow, gtk::Label) {
+    fn new_row(&self, session: &Session, current: bool) -> (gtk::ListBoxRow, Row) {
         let picture = gtk::Picture::new();
         picture.set_size_request(PICTURE_WIDTH, PICTURE_HEIGHT);
         picture.set_can_shrink(true);
@@ -247,7 +258,7 @@ impl Sidebar {
             .build();
         let new_output = gtk::Image::from_icon_name("insert-text-symbolic");
         new_output.set_tooltip_text(Some("New output"));
-        new_output.set_visible(session.has_new_output());
+        let count = gtk::Label::builder().css_classes(["tilix-count"]).build();
         let close = gtk::Button::builder()
             .icon_name("window-close-symbolic")
             .tooltip_text("Close session")
@@ -266,6 +277,7 @@ impl Sidebar {
         let caption = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         caption.append(&label);
         caption.append(&new_output);
+        caption.append(&count);
         caption.append(&close);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 3);
         content.append(&picture);
@@ -308,6 +320,12 @@ impl Sidebar {
             }
         ));
         row.add_controller(target);
-        (row, label)
+        let parts = Row {
+            session: session.clone(),
+            name: label,
+            count,
+            new_output,
+        };
+        (row, parts)
     }
 }

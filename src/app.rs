@@ -63,6 +63,32 @@ fn startup(app: &gtk::Application) {
         gio::ActionEntry::builder("about")
             .activate(|app: &gtk::Application, _, _| show_about(app))
             .build(),
+        gio::ActionEntry::builder("activate-session")
+            .parameter_type(Some(glib::VariantTy::STRING))
+            .activate(|_, _, uuid| {
+                let uuid = uuid.and_then(|v| v.str()).unwrap_or_default();
+                if let Some(session) = find_session(uuid)
+                    && let Some(window) = session.window()
+                {
+                    window.show_session(&session);
+                    window.present();
+                }
+            })
+            .build(),
+        gio::ActionEntry::builder("activate-terminal")
+            .parameter_type(Some(glib::VariantTy::STRING))
+            .activate(|_, _, uuid| {
+                let uuid = uuid.and_then(|v| v.str()).unwrap_or_default();
+                if let Some(pane) = find_pane(uuid)
+                    && let Some(session) = pane.session()
+                    && let Some(window) = session.window()
+                {
+                    window.show_session(&session);
+                    session.focus_pane(&pane);
+                    window.present();
+                }
+            })
+            .build(),
     ]);
 
     actions::watch_shortcuts(app);
@@ -143,10 +169,7 @@ pub fn find_pane(uuid: &str) -> Option<TerminalPane> {
 pub fn replace_profile(old: &str, new: &str) {
     let sessions = windows().into_iter().flat_map(|w| w.sessions());
     for pane in sessions.flat_map(|s| s.panes()) {
-        if pane.profile_uuid() == old {
-            let new = new.to_variant();
-            pane.actions().activate_action("profile-select", Some(&new));
-        }
+        pane.replace_profile(old, new);
     }
 }
 

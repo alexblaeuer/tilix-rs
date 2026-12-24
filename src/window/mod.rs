@@ -48,6 +48,8 @@ mod imp {
         pub sidebar: OnceCell<Sidebar>,
         pub session_button: gtk::ToggleButton,
         pub session_label: gtk::Label,
+        /// Notifications of the sessions that are not shown.
+        pub message_count: gtk::Label,
         pub session_actions: gio::SimpleActionGroup,
         pub global: OnceCell<gio::Settings>,
         pub header: OnceCell<gtk::HeaderBar>,
@@ -283,6 +285,8 @@ impl Window {
         };
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         content.append(&imp.session_label);
+        imp.message_count.add_css_class("tilix-count");
+        content.append(&imp.message_count);
         content.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
         imp.session_button.set_child(Some(&content));
         imp.session_button
@@ -506,6 +510,11 @@ impl Window {
         for property in ["maximized", "fullscreened"] {
             self.connect_notify_local(Some(property), |window, _| window.save_state());
         }
+        self.connect_is_active_notify(|window| {
+            if let Some(session) = window.current_session() {
+                window.withdraw_notifications(&session);
+            }
+        });
         self.apply_settings();
     }
 
@@ -574,6 +583,8 @@ impl Window {
             }
         }
         self.sidebar().update();
+        let messages: Vec<String> = sessions.iter().flat_map(Session::messages).collect();
+        show_count(&imp.message_count, &messages);
 
         let Some(session) = self.current_session() else {
             return;
@@ -733,6 +744,7 @@ impl Window {
     /// Gives the pane that belongs to a newly shown session the shortcuts and
     /// the focus. The page itself is only mapped after this signal.
     fn session_shown(&self, session: &Session) {
+        self.withdraw_notifications(session);
         if let Some(pane) = session.active_pane() {
             self.pane_focused(&pane);
         }
@@ -753,6 +765,35 @@ impl Window {
         // Shortcuts look for actions on the window, not on the focused widget.
         self.insert_action_group("terminal", Some(pane.actions()));
         self.queue_update();
+    }
+
+    /// Tells the user something about a terminal: through the desktop if this window
+    /// is not in use, and on the session if another one is shown.
+    pub fn notify_user(&self, session: &Session, pane: &TerminalPane, summary: &str, body: &str) {
+        if !self.is_active()
+            && self.global().boolean("notify-on-process-complete")
+            && let Some(app) = self.app()
+        {
+            let notification = gio::Notification::new(summary);
+            notification.set_body(Some(body));
+            notification.set_default_action_and_target_value(
+                "app.activate-terminal",
+                Some(&pane.uuid().to_variant()),
+            );
+            app.send_notification(Some(pane.uuid()), &notification);
+        }
+        if self.current_session().as_ref() != Some(session) {
+            session.add_message(body);
+        }
+    }
+
+    /// Takes back what the desktop shows about a session the user is looking at.
+    fn withdraw_notifications(&self, session: &Session) {
+        if let Some(app) = self.app().filter(|_| self.is_active()) {
+            for pane in session.panes() {
+                app.withdraw_notification(pane.uuid());
+            }
+        }
     }
 
     pub fn ask_session_name(&self, session: &Session) {
@@ -904,6 +945,14 @@ impl Window {
         self.imp().close_confirmed.set(true);
         self.close();
     }
+}
+
+/// Shows how many notifications there are, with their texts as the tooltip.
+fn show_count(label: &gtk::Label, messages: &[String]) {
+    label.set_valign(gtk::Align::Center);
+    label.set_visible(!messages.is_empty());
+    label.set_text(&messages.len().to_string());
+    label.set_tooltip_text(Some(&messages.join("\n\n")));
 }
 
 /// Shortcuts count from 1, and 0 stands for the tenth.

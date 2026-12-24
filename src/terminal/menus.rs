@@ -124,6 +124,7 @@ impl TerminalPane {
             &[
                 ("Find…", "terminal.find"),
                 ("Read-Only", "terminal.read-only"),
+                ("Monitor Silence", "terminal.monitor-silence"),
             ],
         );
         let profiles = gio::Menu::new();

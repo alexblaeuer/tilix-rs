@@ -9,7 +9,8 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
-use super::{TerminalPane, is_local_host, regex};
+use super::location::is_local_host;
+use super::{TerminalPane, regex};
 use crate::window::dialogs;
 use crate::{csv, shell};
 
@@ -182,7 +183,7 @@ impl TerminalPane {
             Ok(file) => file,
             Err(error) => return self.link_failed(uri, &error),
         };
-        if !is_local_host(host.as_deref()) {
+        if !is_local_host(host.as_deref().unwrap_or_default()) {
             return dialogs::error(
                 self.window().as_ref(),
                 "Remote File URI Unsupported",

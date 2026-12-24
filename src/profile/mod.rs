@@ -5,6 +5,7 @@
 //! Profiles.
 
 pub mod scheme;
+pub mod switch;
 
 use gio::prelude::*;
 

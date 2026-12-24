@@ -91,3 +91,13 @@ window.tilix-window.opaque {
 .tilix-preferences .navigation-sidebar row:selected button {
     color: inherit;
 }
+
+/* How many notifications a session has. */
+.tilix-count {
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
+    border-radius: 9px;
+    font-size: smaller;
+    min-width: 10px;
+    padding: 0 4px;
+}

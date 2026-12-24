@@ -19,6 +19,7 @@ mod imp {
     pub struct TabLabel {
         pub title: gtk::Label,
         pub new_output: gtk::Image,
+        pub count: gtk::Label,
         pub session: OnceCell<glib::WeakRef<Session>>,
     }
 
@@ -56,7 +57,9 @@ impl TabLabel {
             .has_frame(false)
             .focus_on_click(false)
             .build();
+        imp.count.add_css_class("tilix-count");
         label.append(&imp.new_output);
+        label.append(&imp.count);
         label.append(&imp.title);
         label.append(&close);
 
@@ -135,6 +138,7 @@ impl TabLabel {
             imp.title.set_text(&name);
             self.set_tooltip_text(Some(&name));
             imp.new_output.set_visible(session.has_new_output());
+            super::show_count(&imp.count, &session.messages());
         }
     }
 }

@@ -20,6 +20,7 @@ pub struct TerminalRecord {
     pub size: (i32, i32),
     pub maximized: bool,
     pub title: Option<String>,
+    pub badge: Option<String>,
     pub command: Option<String>,
     pub read_only: bool,
     /// Whether the terminal takes part when the session synchronizes input.
@@ -37,6 +38,7 @@ impl Default for TerminalRecord {
             size: (0, 0),
             maximized: false,
             title: None,
+            badge: None,
             command: None,
             read_only: false,
             synchronized_input: true,
@@ -211,6 +213,7 @@ fn parse_terminal(mut node: Object) -> Result<TerminalRecord, String> {
         ),
         maximized: take_true(&mut node, "maximized"),
         title: take_filled_string(&mut node, "title"),
+        badge: take_filled_string(&mut node, "badge"),
         command: take_filled_string(&mut node, "overrideCommand"),
         read_only: take_true(&mut node, "readOnly"),
         synchronized_input: node
@@ -257,6 +260,7 @@ fn terminal_to_json(terminal: &TerminalRecord) -> Value {
     for (key, text) in [
         ("uuid", &terminal.uuid),
         ("title", &terminal.title),
+        ("badge", &terminal.badge),
         ("overrideCommand", &terminal.command),
     ] {
         if let Some(text) = text {
@@ -302,7 +306,8 @@ mod tests {
         second.title = Some("t".into());
         second.command = Some("htop".into());
         second.read_only = true;
-        second.extra.insert("badge".into(), json!("B"));
+        second.badge = Some("B".into());
+        second.extra.insert("later".into(), json!(1));
         let inner = Node::split(
             Orientation::Vertical,
             0.3,

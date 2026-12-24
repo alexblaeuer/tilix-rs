@@ -5,19 +5,27 @@
 //! One terminal with its title bar.
 
 mod appearance;
+mod backdrop;
 mod clipboard;
 pub mod dnd;
 mod links;
+pub mod location;
 mod menus;
+mod monitor;
 mod process;
+mod prompts;
 mod regex;
+mod screen;
 mod search;
 mod spawn;
 mod sync;
 mod tools;
+mod triggers;
 
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use gio::prelude::*;
 use gtk::gdk;
@@ -25,8 +33,13 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use vte4::prelude::*;
 
+use self::backdrop::Backdrop;
 use self::links::{Kind, Link};
+use self::location::Location;
+use self::prompts::Prompts;
+use self::screen::Screen;
 use self::search::Search;
+use self::triggers::{Found, Trigger};
 use crate::prefs::{self, Page};
 use crate::session::{Session, Side, TerminalRecord};
 use crate::window::Window;
@@ -67,6 +80,30 @@ mod imp {
         /// The bell rang while the terminal was hidden.
         pub bell_missed: Cell<bool>,
         pub config_checked: Cell<bool>,
+        pub backdrop: Backdrop,
+        pub backdrop_used: Cell<bool>,
+        pub show_margin: Cell<bool>,
+        pub badge_override: RefCell<Option<String>>,
+        /// Text color before dimming.
+        pub foreground: Cell<Option<gdk::RGBA>>,
+        pub screen: RefCell<Screen>,
+        pub prompts: RefCell<Prompts>,
+        pub triggers: RefCell<Vec<Trigger>>,
+        pub found_triggers: RefCell<VecDeque<Found>>,
+        /// Row and column up to which triggers have seen the output.
+        pub trigger_position: Cell<(i64, i64)>,
+        pub trigger_columns: Cell<i64>,
+        pub location: RefCell<Location>,
+        /// The profile to go back to after an automatic switch.
+        pub usual_profile: RefCell<Option<String>>,
+        pub process_check_pending: Cell<bool>,
+        /// Whether the regular look at the process name is planned.
+        pub process_watched: Cell<bool>,
+        /// What runs in the foreground, with its command line.
+        pub command_running: RefCell<Option<(i32, String)>>,
+        pub process_name: RefCell<Option<String>>,
+        pub monitor_silence: Cell<bool>,
+        pub last_output: Cell<Option<Instant>>,
         pub drop_hint: gtk::Box,
         pub drop_side: Cell<Option<Side>>,
         pub actions: gio::SimpleActionGroup,
@@ -136,6 +173,7 @@ impl TerminalPane {
         imp.single.set(true);
         imp.command.replace(record.command.clone());
         imp.title_override.replace(record.title.clone());
+        imp.badge_override.replace(record.badge.clone());
         imp.extra.replace(record.extra.clone());
         imp.initial_directory
             .replace(if record.directory.is_empty() {
@@ -147,6 +185,8 @@ impl TerminalPane {
         imp.sync_override.set(record.synchronized_input);
         pane.build_ui();
         pane.use_profile(&record.profile);
+        imp.monitor_silence
+            .set(pane.profile().boolean("notify-silence-enabled"));
         pane.add_actions();
         pane.set_up_menus();
         pane.watch_settings();
@@ -168,13 +208,16 @@ impl TerminalPane {
     /// The pane's state for a session file or for a new pane like this one.
     pub fn record(&self) -> TerminalRecord {
         let imp = self.imp();
+        let usual = imp.usual_profile.borrow().clone();
         TerminalRecord {
-            profile: self.profile_uuid(),
+            // An automatic switch lasts only as long as its reason.
+            profile: usual.unwrap_or_else(|| self.profile_uuid()),
             directory: self.local_directory().to_string_lossy().into_owned(),
             uuid: Some(self.uuid().to_owned()),
             size: (self.width(), self.height()),
             maximized: false,
             title: imp.title_override.borrow().clone(),
+            badge: imp.badge_override.borrow().clone(),
             command: imp.command.borrow().clone(),
             read_only: !imp.vte.is_input_enabled(),
             synchronized_input: imp.sync_override.get(),
@@ -196,6 +239,53 @@ impl TerminalPane {
         } else {
             glib::g_warning!("tilix-rs", "There is no profile {uuid}");
         }
+    }
+
+    /// Uses the profile that has a rule for the place the shell is at, or goes back
+    /// to the usual one.
+    fn switch_profile(&self) {
+        let imp = self.imp();
+        let found = profile::switch::find(imp.location.borrow().current());
+        let uuid = match found {
+            Some(uuid) => {
+                let usual = imp.usual_profile.take();
+                let usual = usual.unwrap_or_else(|| self.profile_uuid());
+                imp.usual_profile.replace(Some(usual));
+                uuid
+            }
+            None => match imp.usual_profile.take() {
+                Some(usual) => usual,
+                None => return,
+            },
+        };
+        if uuid != self.profile_uuid() {
+            self.use_profile(&uuid);
+        }
+        self.update_profile_action();
+    }
+
+    /// Shows the profile in the menu. While one is chosen automatically, the user
+    /// cannot do it, as in Tilix.
+    fn update_profile_action(&self) {
+        let action = self.actions().lookup_action("profile-select");
+        if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+            action.set_state(&self.profile_uuid().to_variant());
+            action.set_enabled(self.imp().usual_profile.borrow().is_none());
+        }
+    }
+
+    /// Called when a profile is deleted, with the one that takes its place.
+    pub fn replace_profile(&self, old: &str, new: &str) {
+        let mut usual = self.imp().usual_profile.borrow_mut();
+        if usual.as_deref() == Some(old) {
+            *usual = Some(new.to_owned());
+        }
+        drop(usual);
+        if self.profile_uuid() == old {
+            self.use_profile(new);
+        }
+        self.switch_profile();
+        self.update_profile_action();
     }
 
     /// The session this pane is in. Panes are its direct children.
@@ -332,7 +422,10 @@ impl TerminalPane {
         imp.scrolled.set_propagate_natural_width(true);
         imp.scrolled.set_propagate_natural_height(true);
         imp.scrolled.set_child(Some(&imp.vte));
-        imp.overlay.set_child(Some(&imp.scrolled));
+        imp.backdrop.set_terminal(&imp.vte);
+        imp.overlay.set_child(Some(&imp.backdrop));
+        imp.overlay.add_overlay(&imp.scrolled);
+        imp.overlay.set_measure_overlay(&imp.scrolled, true);
 
         self.append(&imp.title_bar);
         self.build_search();
@@ -421,6 +514,14 @@ impl TerminalPane {
         self.add_action("reset-and-clear", |p| {
             p.here_and_synchronized(|p| p.vte().reset(true, true));
         });
+        self.add_action("previous-prompt", |p| p.go_to_prompt(false));
+        self.add_action("next-prompt", |p| p.go_to_prompt(true));
+        self.add_action("toggle-margin", Self::toggle_margin);
+        self.add_toggle(
+            "monitor-silence",
+            self.imp().monitor_silence.get(),
+            Self::set_monitor_silence,
+        );
         self.add_action("layout", Self::ask_layout_options);
         self.add_toggle("read-only", false, Self::set_read_only);
         self.add_toggle(
@@ -549,7 +650,7 @@ impl TerminalPane {
         vte.connect_current_directory_uri_changed(glib::clone!(
             #[weak(rename_to = pane)]
             self,
-            move |_| pane.queue_title_update()
+            move |_| pane.location_reported()
         ));
         // Follows the size in ${columns} and ${rows}: the page size is in rows,
         // and a change in width always reconfigures the adjustment.
@@ -589,6 +690,13 @@ impl TerminalPane {
     fn output_changed(&self) {
         let below = !self.is_at_bottom();
         self.imp().new_output_icon.set_visible(below);
+        if self.update_screen() {
+            self.follow_rows();
+            self.check_triggers();
+        }
+        self.follow_background();
+        self.watch_silence();
+        self.check_process_later();
         self.check_configuration_later();
         if let Some(session) = self.session() {
             session.output_changed();
@@ -641,6 +749,7 @@ impl TerminalPane {
 
     fn child_exited(&self, status: i32) {
         self.imp().child_pid.set(None);
+        self.imp().command_running.take();
         match self.profile().string("exit-action").as_str() {
             "restart" => self.spawn(),
             "hold" => self.show_info_bar(&spawn::exit_message(status)),
@@ -694,25 +803,37 @@ impl TerminalPane {
         }
     }
 
-    /// Directory and host the shell last reported through OSC 7.
-    fn reported_location(&self) -> Option<(PathBuf, Option<String>)> {
-        let uri = self.vte().current_directory_uri()?;
-        let (path, host) = glib::filename_from_uri(&uri).ok()?;
-        Some((path, host.map(Into::into)))
+    /// Takes over directory and host that the shell reports through OSC 7.
+    fn location_reported(&self) {
+        let uri = self.vte().current_directory_uri();
+        let place = uri.and_then(|uri| glib::filename_from_uri(&uri).ok());
+        if let Some((directory, host)) = place {
+            let host = host.unwrap_or_default();
+            let changed = self.imp().location.borrow_mut().report(&host, directory);
+            if changed {
+                self.location_changed();
+            }
+        }
+    }
+
+    fn location_changed(&self) {
+        self.queue_title_update();
+        self.switch_profile();
     }
 
     /// The shell's directory if it is on this machine, else where it started.
     pub fn local_directory(&self) -> PathBuf {
-        match self.reported_location() {
-            Some((path, host)) if is_local_host(host.as_deref()) => path,
-            _ => self.imp().initial_directory.borrow().clone(),
+        let location = self.imp().location.borrow();
+        match location.local_directory() {
+            Some(directory) => directory.to_owned(),
+            None => self.imp().initial_directory.borrow().clone(),
         }
     }
 
     /// Value of a title variable that is about this terminal.
     pub fn variable(&self, name: &str) -> Option<String> {
         let vte = self.vte();
-        let location = || self.reported_location().unwrap_or_default();
+        let place = self.imp().location.borrow().current().clone();
         Some(match name {
             "title" => vte
                 .window_title()
@@ -722,15 +843,19 @@ impl TerminalPane {
                 .property::<Option<String>>("icon-title")
                 .unwrap_or_default(),
             "id" => self.number().to_string(),
-            "directory" => location().0.display().to_string(),
-            "hostname" => location().1.unwrap_or_default(),
+            "directory" => place.directory.display().to_string(),
+            "hostname" => place.host,
             // Only triggers can tell which user is logged in.
-            "username" => String::new(),
+            "username" => place.user,
+            "process" if !self.monitors_process() => "Not Enabled".to_owned(),
+            "process" => {
+                let name = self.imp().process_name.borrow().clone();
+                name.unwrap_or_else(|| "Unknown".to_owned())
+            }
             "columns" => vte.column_count().to_string(),
             "rows" => vte.row_count().to_string(),
             "status.readonly" => (!vte.is_input_enabled()).to_string(),
-            // Follows with the silence monitor.
-            "status.silence" => false.to_string(),
+            "status.silence" => self.imp().monitor_silence.get().to_string(),
             "status.input-sync" => self.is_synchronized().to_string(),
             _ => return None,
         })
@@ -767,6 +892,7 @@ impl TerminalPane {
         } else {
             label.set_text(&title::expand(&template, |name| self.variable(name)));
         }
+        self.update_backdrop();
         if let Some(session) = self.session() {
             session.title_changed();
         }
@@ -777,12 +903,5 @@ fn show_preferences(page: Page) {
     let app = gio::Application::default().and_downcast::<gtk::Application>();
     if let Some(app) = app {
         prefs::show(&app, Some(page));
-    }
-}
-
-fn is_local_host(host: Option<&str>) -> bool {
-    match host {
-        None | Some("" | "localhost") => true,
-        Some(host) => host == glib::host_name(),
     }
 }

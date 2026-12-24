@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tilix-rs
+Comment=A tiling terminal emulator
+Exec=tilix-rs
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=shell;prompt;command;commandline;cmd;
+StartupNotify=true

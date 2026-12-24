@@ -41,6 +41,8 @@ const PROFILE_KEYS: &[&str] = &[
     "select-by-word-chars",
     "terminal-title",
     "custom-hyperlinks",
+    "triggers",
+    "badge-text",
 ];
 
 const GLOBAL_KEYS: &[&str] = &[
@@ -136,6 +138,11 @@ impl TerminalPane {
                 self.update_title_bar_visibility();
             }
             "custom-hyperlinks" => self.load_links(),
+            "triggers" => self.load_triggers(),
+            "process-monitor" => {
+                self.check_process_later();
+                self.queue_title_update();
+            }
             "always-use-regex-in-search" => self.search_setting_changed(),
             _ => {}
         }
@@ -171,6 +178,14 @@ impl TerminalPane {
                 }
             }
             "custom-hyperlinks" => self.load_links(),
+            "triggers" => self.load_triggers(),
+            "badge-text"
+            | "badge-color"
+            | "badge-color-set"
+            | "badge-position"
+            | "badge-use-system-font"
+            | "badge-font"
+            | "draw-margin" => self.update_backdrop(),
             "cursor-shape" => vte.set_cursor_shape(match profile.string(key).as_str() {
                 "ibeam" => vte4::CursorShape::Ibeam,
                 "underline" => vte4::CursorShape::Underline,
@@ -260,6 +275,7 @@ impl TerminalPane {
             font.set_size(DEFAULT_FONT_SIZE * SCALE);
         }
         self.vte().set_font(Some(&font));
+        self.update_backdrop();
     }
 
     pub(super) fn set_focused(&self, focused: bool) {
@@ -287,6 +303,7 @@ impl TerminalPane {
             (color("foreground-color"), color("background-color"))
         };
         let foreground = foreground.unwrap_or(RGBA::WHITE);
+        self.imp().foreground.set(Some(foreground));
         let transparency = profile.int("background-transparency-percent");
         let background = background
             .unwrap_or(RGBA::BLACK)
@@ -323,6 +340,8 @@ impl TerminalPane {
         let cursor = |key| color_if("cursor-colors-set", key);
         vte.set_color_cursor(cursor("cursor-background-color").as_ref());
         vte.set_color_cursor_foreground(cursor("cursor-foreground-color").as_ref());
+        self.update_backdrop();
+        self.follow_background();
     }
 
     /// Text and background color of the GTK theme.
@@ -354,7 +373,7 @@ fn dim(color: RGBA, background: RGBA, percent: i32) -> RGBA {
     )
 }
 
-fn parse_color(text: &str) -> Option<RGBA> {
+pub(super) fn parse_color(text: &str) -> Option<RGBA> {
     let color = RGBA::parse(text).ok();
     if color.is_none() {
         glib::g_warning!("tilix-rs", "'{text}' is not a color");

@@ -64,7 +64,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-find` | Find | `<Ctrl><Shift>f` | terminal/terminal.d:494 | 5 | done |  |
 | `terminal-find-next` | Find next | `<Ctrl><Shift>g` | terminal/terminal.d:506 | 5 | done |  |
 | `terminal-find-previous` | Find previous | `<Ctrl><Shift>h` | terminal/terminal.d:500 | 5 | done |  |
-| `terminal-layout` | Layout options | `disabled` | terminal/terminal.d:615 | 5 | partial | Title and command. The badge field follows with badges in milestone 6 |
+| `terminal-layout` | Layout options | `disabled` | terminal/terminal.d:615 | 5 | done |  |
 | `terminal-close` | Close terminal | `<Shift><Ctrl>W` | terminal/terminal.d:636 | 2 | done |  |
 | `terminal-maximize` | Maximize terminal | `<Shift><Ctrl>X` | terminal/terminal.d:633 | 2 | done |  |
 | `terminal-profile-preference` | Current profile preferences | `disabled` | terminal/terminal.d:737 | 4 | done |  |
@@ -91,19 +91,19 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `terminal-scroll-down` | Scroll down | `<Ctrl><Shift>Down` | terminal/terminal.d:779 | 1 | done |  |
 | `terminal-page-up` | Page up | `<Shift>Page_Up` | terminal/terminal.d:784 | 1 | done |  |
 | `terminal-page-down` | Page down | `<Shift>Page_Down` | terminal/terminal.d:789 | 1 | done |  |
-| `terminal-monitor-silence` | Monitor silence | `disabled` | terminal/terminal.d:655 | 6 | todo |  |
+| `terminal-monitor-silence` | Monitor silence | `disabled` | terminal/terminal.d:655 | 6 | done |  |
 | `terminal-sync-input-override` | Override input synchronization | `disabled` | terminal/terminal.d:687 | 5 | done |  |
 | `terminal-file-browser` | Open file browser | `disabled` | terminal/terminal.d:661 | 5 | done |  |
-| `terminal-next-prompt` | Next prompt | `disabled` | terminal/terminal.d:568 | 6 | todo | Prompt rows recorded on Enter; stock VTE has no screen-change signal |
-| `terminal-previous-prompt` | Previous prompt | `disabled` | terminal/terminal.d:571 | 6 | todo | Prompt rows recorded on Enter; stock VTE has no screen-change signal |
-| `terminal-toggle-margin` | Toggle margin | `<Ctrl><Alt>m` | terminal/terminal.d:794 | 6 | todo |  |
+| `terminal-next-prompt` | Next prompt | `disabled` | terminal/terminal.d:568 | 6 | done | Prompts are the rows where Enter was pressed, as in Tilix. A new width forgets them |
+| `terminal-previous-prompt` | Previous prompt | `disabled` | terminal/terminal.d:571 | 6 | done | Prompts are the rows where Enter was pressed, as in Tilix. A new width forgets them |
+| `terminal-toggle-margin` | Toggle margin | `<Ctrl><Alt>m` | terminal/terminal.d:794 | 6 | done |  |
 | `nautilus-open` | Open in Tilix | `<Ctrl><Alt>t` | data/nautilus/open-tilix.py | 7 | dropped | Nautilus 43+ removed the LocationWidgetProvider API it needs |
 
 ## Actions without a shortcut key
 
 | Action | Behaviour | D source | M | Status | Notes |
 |---|---|---|---|---|---|
-| `app.activate-session`, `app.activate-terminal` | Raise a session/terminal from a notification | application.d:167 | 6 | todo |  |
+| `app.activate-session`, `app.activate-terminal` | Raise a session/terminal from a notification | application.d:167 | 6 | done | Notifications raise the terminal itself, not only its session |
 | `app.about` | About dialog | application.d:167 | 1 | done |  |
 | `app.quit` | Quit, prompting once for all windows | application.d:167 | 2 | done |  |
 | `app.command` | Never registered in Tilix | application.d:738 | - | dropped | Dead code in Tilix |
@@ -135,7 +135,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `use-overlay-scrollbar` | b | `true` | terminal/terminal.d:1121 | 3 | partial | Applied live, no restart needed; look not checked |
 | `theme-variant` | enum Tilix.ThemeVariant | `'system'` | application.d:492 | 3 | done |  |
 | `new-instance-mode` | enum Tilix.NewInstance.Mode | `'new-window'` | application.d:411 | 3 | done |  |
-| `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | todo | Foreground process group polling replaces the patched VTE signal |
+| `notify-on-process-complete` | b | `true` | terminal/terminal.d:982 | 6 | done | The foreground process is checked shortly after each change |
 | `menu-accelerator-enabled` | b | `false` | application.d:556 | 3 | done | GTK setting removed; we bind F10 ourselves. When off, F10 reaches the terminal |
 | `middle-click-close` | b | `false` | terminal/terminal.d:440 | 5 | done |  |
 | `control-scroll-zoom` | b | `false` | terminal/terminal.d:2418 | 5 | done |  |
@@ -178,11 +178,11 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | done |  |
 | `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | partial | URL building is unit tested; not run with a real proxy |
 | `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | done |  |
-| `process-monitor` | b | `false` | application.d:504 | 6 | todo |  |
+| `process-monitor` | b | `false` | application.d:504 | 6 | done |  |
 | `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | done |  |
-| `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
-| `triggers-lines` | i | `256` | terminal/terminal.d:2392 | 6 | todo |  |
-| `trigger-unlimit-lines` | b | `false` | terminal/terminal.d:2395 | 6 | todo |  |
+| `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | done | VTE does not tell which screen is shown, see "Full-screen programs" |
+| `triggers-lines` | i | `256` | terminal/terminal.d:2392 | 6 | done |  |
+| `trigger-unlimit-lines` | b | `false` | terminal/terminal.d:2395 | 6 | done |  |
 | `use-tabs` | b | `false` | application.d:503 | 2 | done |  |
 | `tab-position` | enum Tilix.Position | `'top'` | appwindow.d:1294 | 2 | done |  |
 
@@ -205,7 +205,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `rewrap-on-resize` | b | `true` | terminal/terminal.d:2242 | 1 | done |  |
 | `use-system-font` | b | `true` | terminal/terminal.d:2358 | 1 | done |  |
 | `font` | s | `'Monospace12'` | terminal/terminal.d:2358 | 1 | done |  |
-| `draw-margin` | i | `80` | terminal/terminal.d:2457 | 6 | todo |  |
+| `draw-margin` | i | `80` | terminal/terminal.d:2457 | 6 | done |  |
 | `background-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | partial | Applied live; needs a check on a real desktop |
 | `dim-transparency-percent` | i | `0` | terminal/terminal.d:2249 | 3 | done |  |
 | `foreground-color` | s | `'#00FF00'` | terminal/terminal.d:2248 | 1 | done |  |
@@ -233,17 +233,17 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `use-custom-command` | b | `false` | terminal/terminal.d:2724 | 1 | done |  |
 | `custom-command` | s | `''` | terminal/terminal.d:2725 | 1 | done |  |
 | `encoding` | s | `'UTF-8'` | terminal/terminal.d:756 | 1 | done |  |
-| `automatic-switch` | as | `[]` | prefeditor/profileeditor.d:1400 | 6 | todo |  |
+| `automatic-switch` | as | `[]` | prefeditor/profileeditor.d:1400 | 6 | done |  |
 | `custom-hyperlinks` | as | `[]` | terminal/terminal.d:2386 | 5 | done |  |
-| `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | todo | Rows scanned on contents-changed; no alternate-screen signal in stock VTE |
-| `badge-text` | s | `''` | terminal/terminal.d:620 | 6 | todo |  |
-| `badge-color` | s | `'#ffffff'` | terminal/terminal.d:2403 | 6 | todo |  |
-| `badge-color-set` | b | `false` | terminal/terminal.d:2403 | 6 | todo |  |
-| `badge-position` | enum Tilix.Quadrant | `'northeast'` | terminal/terminal.d:2415 | 6 | todo |  |
-| `badge-use-system-font` | b | `true` | terminal/terminal.d:2463 | 6 | todo |  |
-| `badge-font` | s | `'Monospace12'` | terminal/terminal.d:2463 | 6 | todo |  |
-| `notify-silence-enabled` | b | `false` | terminal/terminal.d:3781 | 6 | todo |  |
-| `notify-silence-threshold` | i | `0` | terminal/terminal.d:2430 | 6 | todo |  |
+| `triggers` | as | `[]` | terminal/terminal.d:2389 | 6 | done | VTE does not tell which screen is shown, see "Full-screen programs" |
+| `badge-text` | s | `''` | terminal/terminal.d:620 | 6 | done |  |
+| `badge-color` | s | `'#ffffff'` | terminal/terminal.d:2403 | 6 | done |  |
+| `badge-color-set` | b | `false` | terminal/terminal.d:2403 | 6 | done |  |
+| `badge-position` | enum Tilix.Quadrant | `'northeast'` | terminal/terminal.d:2415 | 6 | done |  |
+| `badge-use-system-font` | b | `true` | terminal/terminal.d:2463 | 6 | done |  |
+| `badge-font` | s | `'Monospace12'` | terminal/terminal.d:2463 | 6 | done |  |
+| `notify-silence-enabled` | b | `false` | terminal/terminal.d:3781 | 6 | done |  |
+| `notify-silence-threshold` | i | `0` | terminal/terminal.d:2430 | 6 | done |  |
 | `bold-color` | s | `'#ffffff'` | terminal/terminal.d:2287 | 1 | done |  |
 | `bold-color-set` | b | `false` | terminal/terminal.d:2199 | 1 | done |  |
 
@@ -322,7 +322,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Recent session files | appwindow.d:866 | 2 | done | Tilix stores the list but never shows it |
 | Close prompt with process tree | closedialog.d | 2 | done |  |
 | Quit prompt for all windows | application.d:167 | 2 | done |  |
-| Session notification counts | appwindow.d:1159 | 6 | todo |  |
+| Session notification counts | appwindow.d:1159 | 6 | done | On the session button, in the sidebar and on tabs |
 
 ## Drag and drop
 
@@ -357,16 +357,16 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Custom links | terminal/terminal.d:2580 | 5 | done | Text from the terminal reaches the command as arguments, never as code. Also `${title}` and the other variables |
 | Synchronized input | terminal/terminal.d:4012 | 5 | done | Forwards the text VTE sends, without answers of the terminal and mouse events. Programs in different key modes may read arrow keys differently. Typing in a read-only terminal reaches no other one |
 | Read-only, save output, reset, insert number | terminal/terminal.d:492 | 5 | done |  |
-| Layout options dialog | terminal/layout.d | 5 | partial | Title and command. The badge field follows with badges in milestone 6 |
+| Layout options dialog | terminal/layout.d | 5 | done |  |
 | Show file browser | terminal/terminal.d:665 | 5 | done |  |
 | Unfocused dimming | terminal/terminal.d:2189 | 3 | done |  |
-| Badges | terminal/terminal.d:3478 | 6 | todo |  |
-| Margin line | terminal/terminal.d:3504 | 6 | todo |  |
-| Triggers: UpdateState, ExecuteCommand, SendNotification, UpdateTitle, PlayBell, SendText, InsertPassword, UpdateBadge, RunProcess | terminal/terminal.d:1590 | 6 | todo | Full-screen programs detected heuristically |
-| Command-finished notification | terminal/terminal.d:947 | 6 | todo | Foreground process polling |
-| Silence monitor | terminal/terminal.d:977 | 6 | todo |  |
-| Automatic profile switching | preferences.d:465 | 6 | todo |  |
-| Process monitor for ${process} | terminal/monitor.d | 6 | todo |  |
+| Badges | terminal/terminal.d:3478 | 6 | done | Behind the text, as in Tilix. Without an own color it has the text color, also with theme colors |
+| Margin line | terminal/terminal.d:3504 | 6 | done |  |
+| Triggers: UpdateState, ExecuteCommand, SendNotification, UpdateTitle, PlayBell, SendText, InsertPassword, UpdateBadge, RunProcess | terminal/terminal.d:1590 | 6 | partial | VTE does not tell which screen is shown, see "Full-screen programs". Values from the terminal are never code, markup or keys. InsertPassword follows with the password manager in milestone 7 |
+| Command-finished notification | terminal/terminal.d:947 | 6 | done | Works with every shell and without its configuration. The text is the command line. Commands shorter than 0.3 seconds are not noticed |
+| Silence monitor | terminal/terminal.d:977 | 6 | done |  |
+| Automatic profile switching | preferences.d:465 | 6 | done | A host that a trigger found is left when the program ends. An empty rule matches nothing. Saved sessions keep the usual profile |
+| Process monitor for ${process} | terminal/monitor.d | 6 | done | Checked after each change, and every second while a program runs |
 | Password manager | terminal/password.d | 7 | todo | Own keyring schema |
 
 ## Title and badge variables
@@ -381,9 +381,9 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `${rows}` | constants.d:127 | 1 | done |  |
 | `${hostname}` | constants.d:128 | 1 | done |  |
 | `${username}` | constants.d:129 | 1 | partial | Always empty until triggers (M6) can report a user |
-| `${process}` | constants.d:130 | 6 | todo |  |
+| `${process}` | constants.d:130 | 6 | done |  |
 | `${status.readonly}` | constants.d:131 | 5 | done |  |
-| `${status.silence}` | constants.d:132 | 5 | partial | Always false until the silence monitor in milestone 6 |
+| `${status.silence}` | constants.d:132 | 5 | done |  |
 | `${status.input-sync}` | constants.d:133 | 5 | done |  |
 | `${terminalCount}` | constants.d:167 | 2 | done |  |
 | `${terminalNumber}` | constants.d:168 | 2 | done |  |
@@ -397,18 +397,18 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Global page | prefeditor/prefdialog.d:1521 | 4 | done | Notification settings are saved, but act only from milestone 6 |
+| Global page | prefeditor/prefdialog.d:1521 | 4 | done |  |
 | Appearance page | prefeditor/prefdialog.d:1155 | 4 | done | Adds a switch for `enable-transparency`, which Tilix no longer shows |
 | Quake page | prefeditor/prefdialog.d:1337 | 4 | done | Settings without effect are disabled on Wayland. They start to work with quake mode in milestone 7 |
 | Bookmarks page | prefeditor/bookmarkeditor.d:38 | 7 | todo | Moved to milestone 7, where bookmarks are |
 | Shortcuts page with search and conflict handling | prefeditor/prefdialog.d:769 | 4 | done | Without the dropped Nautilus shortcut. Keys that type text need a modifier |
 | Encoding page (67 encodings) | prefeditor/prefdialog.d:641 | 4 | done |  |
 | Advanced page | prefeditor/prefdialog.d:1661 | 4 | done | Adds the line limit for triggers, which Tilix has but never shows |
-| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | done | More colors are on the page instead of in a popover. Margin, badge, silence and switching rules act from milestone 6 |
+| Profile: General, Command, Color, Scrolling, Compatibility, Badge, Advanced | prefeditor/profileeditor.d:210 | 4 | done | More colors are on the page instead of in a popover. |
 | Create, clone, delete, set default profile | preferences.d:328 | 4 | done |  |
 | Color scheme list and export | prefeditor/profileeditor.d:943 | 4 | done | Exported colors have 8 bits per channel |
 | Custom links editor | prefeditor/advdialog.d:197 | 4 | done |  |
-| Triggers editor | prefeditor/advdialog.d:367 | 4 | done | Triggers work from milestone 6 |
+| Triggers editor | prefeditor/advdialog.d:367 | 4 | done |  |
 | Title editor with variables menu | prefeditor/titleeditor.d:100 | 4 | done |  |
 
 ## Bookmarks and Nautilus
@@ -426,7 +426,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Session JSON, both directions | session.d:830 | 2 | done |  |
 | Color scheme JSON | colorschemes.d:172 | 3 | done |  |
 | bookmarks.json | bookmark/manager.d:514 | 7 | todo |  |
-| Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | done | Used by links. Triggers follow in milestone 6 |
+| Link and trigger CSV strings | terminal/terminal.d:2548 | 5 | done |  |
 | `TILIX_ID`, `PWD` | terminal/terminal.d:2734 | 1 | done |  |
 | `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | todo |  |
 | Proxy variables | terminal/terminal.d:3097 | 1 | done |  |
@@ -438,13 +438,13 @@ Fixed by default; file formats stay compatible.
 
 | Bug | D source | M | Decision | Status |
 |---|---|---|---|---|
-| Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands. Done for custom links, triggers follow | partial |
+| Matched output reaches shell commands unescaped (triggers, custom links) | terminal/terminal.d:1704 | 6 | fix: matches passed as shell arguments. `'$1'` in single quotes no longer expands. | done |
 | Rejected option combinations still open a window | cmdparams.d:208 | 2 | fix | done |
 | Scheme matching compares fg/bg only when theme colors are on | colorschemes.d:106 | 3 | fix | done |
 | New bookmarks always saved as SSH | bookmark/bmeditor.d:455 | 7 | fix | todo |
 | Bookmarks saved only at exit | application.d:547 | 7 | fix | todo |
 | Tab close button skips the process prompt | appwindow.d:755 | 2 | fix | done |
-| Trigger ${...} values freeze at first use | terminal/terminal.d:1685 | 6 | fix | todo |
+| Trigger ${...} values freeze at first use | terminal/terminal.d:1685 | 6 | fix | done |
 | `$1` replaced inside `$10` | terminal/regex.d:158 | 5 | fix | done |
 | Bracketed paste lost in synchronized panes | terminal/terminal.d:4031 | 5 | fix | done |
 | Deferred bell reappears on each session switch | terminal/terminal.d:3935 | 5 | fix | done |
@@ -535,3 +535,27 @@ Automated runs used a virtual X11 display without a window manager or compositor
 - [ ] Window title: one click edits it, a double click still maximizes, dragging still moves the window.
 - [ ] Look of menus, search bar and dialogs in light and dark.
 - [ ] Menu and focus on Wayland: title menu, context menu, clipboard and drops.
+
+### Milestone 6
+
+GNOME only shows notifications of programs it knows. Until there is an installer:
+
+    sed "s|^Exec=.*|Exec=$PWD/target/debug/tilix-rs|" data/io.github.alexblaeuer.TilixRs.desktop \
+        > ~/.local/share/applications/io.github.alexblaeuer.TilixRs.desktop
+
+- [ ] Run `sleep 5`, go to another window: a notification comes, and a click on it raises the terminal.
+- [ ] Monitor Silence from the title menu, with a threshold in the profile.
+- [ ] Your own triggers, if you use any, also in a real SSH session with an editor.
+- [ ] A profile with a rule for a host or directory: it comes and goes with it.
+- [ ] Badge and margin with your colors, font and transparency. Scrolling stays smooth.
+- [ ] Next and previous prompt, after giving them shortcuts.
+
+## Full-screen programs
+
+Triggers and prompts must ignore editors and pagers. Tilix has a patched VTE that reports them. We tell them by the
+scrollback, the row numbers and how the program reads keys (`src/terminal/screen.rs`). Known limits:
+
+- Tools like `top` or `python3` in a terminal without scrollback count as full-screen. Triggers see their output once it
+  scrolls.
+- An editor on another machine is not noticed in a terminal that has never scrolled. Triggers then also see its text.
+- After clearing a remote terminal in one go with more output, triggers wait until it scrolls.

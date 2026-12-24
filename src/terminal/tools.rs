@@ -34,7 +34,7 @@ fn filled(text: glib::GString) -> Option<String> {
 }
 
 impl TerminalPane {
-    /// Asks for the title and command that replace those of the profile.
+    /// Asks for the title, badge and command that replace those of the profile.
     pub(super) fn ask_layout_options(&self) {
         let imp = self.imp();
         let heading = |text: &str| {
@@ -59,13 +59,17 @@ impl TerminalPane {
         let default_title = self.profile().string("terminal-title");
         let current = imp.title_override.borrow().clone();
         let title = entry(current.as_deref().unwrap_or(&default_title));
+        let default_badge = self.profile().string("badge-text");
+        let badge = entry(&self.badge_template());
         let command = entry(imp.command.borrow().as_deref().unwrap_or_default());
         grid.attach(&heading("Active"), 0, 0, 2, 1);
         grid.attach(&label("Title"), 0, 1, 1, 1);
         grid.attach(&with_variables(&title, Scope::Terminal), 1, 1, 1, 1);
-        grid.attach(&heading("Session Load"), 0, 2, 2, 1);
-        grid.attach(&label("Command"), 0, 3, 1, 1);
-        grid.attach(&command, 1, 3, 1, 1);
+        grid.attach(&label("Badge"), 0, 2, 1, 1);
+        grid.attach(&with_variables(&badge, Scope::Terminal), 1, 2, 1, 1);
+        grid.attach(&heading("Session Load"), 0, 3, 2, 1);
+        grid.attach(&label("Command"), 0, 4, 1, 1);
+        grid.attach(&command, 1, 4, 1, 1);
         let content = dialogs::content_box();
         content.append(&grid);
         let note = gtk::Label::builder()
@@ -88,9 +92,11 @@ impl TerminalPane {
                 #[strong]
                 title,
                 move || {
-                    // Left as it is, the title keeps following the profile.
+                    // Left as they are, title and badge keep following the profile.
                     let title = filled(title.text()).filter(|t| *t != default_title.as_str());
+                    let badge = filled(badge.text()).filter(|b| *b != default_badge.as_str());
                     pane.imp().title_override.replace(title);
+                    pane.imp().badge_override.replace(badge);
                     pane.imp().command.replace(filled(command.text()));
                     pane.queue_title_update();
                     pane.grab_focus();
@@ -230,7 +236,7 @@ impl TerminalPane {
         );
     }
 
-    fn runs_custom_command(&self) -> bool {
+    pub(super) fn runs_custom_command(&self) -> bool {
         self.imp().command.borrow().is_some() || self.profile().boolean("use-custom-command")
     }
 
