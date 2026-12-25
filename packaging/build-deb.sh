@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 name=tilix-rs
-url=https://github.com/alexblaeuer/alexblaeuer-tilix-rs
+url=https://github.com/alexblaeuer/tilix-rs
 maintainer=${DEB_MAINTAINER:-The Tilix-rs developers <alexblaeuer@users.noreply.github.com>}
 fail() { echo "$1" >&2; exit 1; }
 

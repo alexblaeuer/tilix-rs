@@ -17,7 +17,7 @@ problems with Tilix-rs here and not to Tilix.
 ## Install
 
 For Ubuntu 24.04, Debian 13 and newer, on 64-bit PCs (amd64). Download the `.deb` file from the
-[latest release](https://github.com/alexblaeuer/alexblaeuer-tilix-rs/releases/latest), then run this in the download folder,
+[latest release](https://github.com/alexblaeuer/tilix-rs/releases/latest), then run this in the download folder,
 with the version you downloaded:
 
     sudo apt install ./tilix-rs_0.1.0_amd64.deb
