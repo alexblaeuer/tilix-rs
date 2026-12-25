@@ -8,6 +8,12 @@ problems with Tilix-rs here and not to Tilix.
 
 **Status:** all 8 milestones are done. [PARITY.md](PARITY.md) lists every feature of Tilix 1.9.7, what differs and what was left out.
 
+![Three terminals side by side in one window](data/screenshots/shot-tiling.png)
+
+| Sessions in the sidebar | Colors of a profile |
+|---|---|
+| ![The sidebar with three sessions](data/screenshots/shot-sessions.png) | ![The color settings of a profile](data/screenshots/shot-preferences.png) |
+
 ## Install
 
 For Ubuntu 24.04, Debian 13 and newer, on 64-bit PCs (amd64). Download the `.deb` file from the
@@ -51,6 +57,9 @@ and `python3`, and adds the licenses of the Rust libraries.
     cargo test
     tests/smoke.sh      # needs xvfb-run and dbus-run-session
     tests/ui/run.sh     # about 10 minutes; needs GNOME Shell, Xvfb, python3-gi and python3-pil
+
+To take the screenshots again: `tests/ui/run.sh wayland screenshots`, then copy `target/ui-tests/wayland-screenshots/shot-*.png`
+to `data/screenshots`.
 
 ## Made with AI
 

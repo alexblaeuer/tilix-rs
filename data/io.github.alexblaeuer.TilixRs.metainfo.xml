@@ -32,6 +32,23 @@
     </ul>
   </description>
 
+  <!-- Links to a tag, so that they never change. Raise it when the pictures change. -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>Terminals side by side in one window</caption>
+      <image>https://raw.githubusercontent.com/alexblaeuer/alexblaeuer-tilix-rs/v0.1.0/data/screenshots/shot-tiling.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The sidebar shows all sessions of the window</caption>
+      <image>https://raw.githubusercontent.com/alexblaeuer/alexblaeuer-tilix-rs/v0.1.0/data/screenshots/shot-sessions.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every profile has its own colors</caption>
+      <image>https://raw.githubusercontent.com/alexblaeuer/alexblaeuer-tilix-rs/v0.1.0/data/screenshots/shot-preferences.png</image>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://github.com/alexblaeuer/alexblaeuer-tilix-rs</url>
   <launchable type="desktop-id">io.github.alexblaeuer.TilixRs.desktop</launchable>
   <provides>
     <binary>tilix-rs</binary>
