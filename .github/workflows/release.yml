@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libgtk-4-dev libvte-2.91-gtk4-dev libglib2.0-dev-bin dpkg-dev \
+            libgtk-4-dev libvte-2.91-gtk4-dev libsoup-3.0-dev libglib2.0-dev-bin dpkg-dev \
             desktop-file-utils xvfb xauth dbus dbus-x11 fonts-dejavu-core
       - name: Install Rust
         run: |
@@ -39,6 +39,7 @@ jobs:
           rustup default stable
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
       - run: tests/smoke.sh target/release/tilix-rs

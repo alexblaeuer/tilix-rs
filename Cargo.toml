@@ -7,6 +7,11 @@ license = "MPL-2.0"
 description = "A tiling terminal emulator, ported from Tilix to Rust and GTK 4"
 publish = false
 
+[features]
+default = ["update-check"]
+# Notifies about new releases on GitHub. Leave it out where a package manager does that.
+update-check = ["dep:soup"]
+
 [dependencies]
 serde_json = "1"
 rustix = { version = "1", features = ["pty", "termios"] }
@@ -15,6 +20,7 @@ glib = "0.22"
 gdk4-x11 = "0.11"
 gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
 oo7 = { version = "0.7", default-features = false, features = ["async-std", "native_crypto"] }
+soup = { package = "soup3", version = "0.9", optional = true }
 vte4 = { version = "0.10", features = ["v0_76"] }
 x11rb = "0.14"
 

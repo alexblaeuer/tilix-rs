@@ -120,6 +120,8 @@ fn startup(app: &gtk::Application) {
 
     actions::watch_shortcuts(app);
     watch_theme();
+    #[cfg(feature = "update-check")]
+    crate::update::start(app);
 }
 
 /// Follows the theme setting, and the desktop's dark mode where that applies.
@@ -324,8 +326,13 @@ fn open_window(app: &gtk::Application, options: &Options) {
     let window = Window::new(app, options);
     window.reveal();
     let global = settings::global();
-    // Checked for the first window only: later ones may open during the question.
-    if windows().len() == 1 && !global.boolean("tilix-import-offered") && import::available() {
+    // Asked for the first window only: later ones may open during the question.
+    if windows().len() != 1 {
+        return;
+    }
+    if !global.boolean("tilix-import-offered") && import::available() {
+        #[cfg(feature = "update-check")]
+        let (app, parent) = (app.clone(), window.clone());
         dialogs::offer_import(&window, move |accepted| {
             if accepted {
                 import::run();
@@ -333,7 +340,12 @@ fn open_window(app: &gtk::Application, options: &Options) {
             if let Err(error) = global.set_boolean("tilix-import-offered", true) {
                 glib::g_warning!("tilix-rs", "Could not save the import choice: {error}");
             }
+            #[cfg(feature = "update-check")]
+            crate::update::offer(&app, &parent);
         });
+    } else {
+        #[cfg(feature = "update-check")]
+        crate::update::offer(app, &window);
     }
 }
 

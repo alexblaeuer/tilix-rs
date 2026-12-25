@@ -175,6 +175,10 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `advanced-paste-space-count` | i | `4` | terminal/advpaste.d:109 | 5 | done |  |
 | `advanced-paste-replace-crlf` | b | `false` | terminal/advpaste.d:116 | 5 | done |  |
 | `tilix-import-offered` | b | `false` | new | 3 | done | Not in Tilix: remembers that the import was offered |
+| `update-check` | b | `false` | new | 8 | done | Not in Tilix: looks for a new release once a day |
+| `update-check-offered` | b | `false` | new | 8 | done | Not in Tilix: remembers that this was offered |
+| `update-last-check` | x | `0` | new | 8 | done | Not in Tilix |
+| `update-notified-version` | s | `''` | new | 8 | done | Not in Tilix |
 | `recent-session-files` | as | `[]` | appwindow.d:1622 | 2 | done |  |
 | `set-proxy-env` | b | `true` | terminal/terminal.d:3126 | 1 | done | |
 | `control-click-titlebar` | b | `false` | customtitle.d:216 | 5 | done |  |
@@ -297,6 +301,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Theme-specific CSS (Ambiance, Radiance, Arc, Lavender, Adwaita) | application.d:469 | - | dropped | Targets GTK 3 themes |
 | 47 translations | po/ | - | dropped | Owner decision; the strings are plain English |
 | Read-only import of existing Tilix settings | new | 3 | done | Asked once at the first start. Color schemes in Tilix folders are read in place |
+| Notification about new releases on GitHub | new | 8 | done | Asked once at the first start. Tested with a server of its own, not with a real release. `--no-default-features` leaves it out |
 | Man page, install/uninstall scripts | data/man/, install.sh | 8 | done | Installs to `~/.local` unless told otherwise. The man page is in English only |
 | Flatpak host shell | terminal/terminal.d:2828 | 8 | partial | No manifest is included. The host does not know the terminal's name, so `tty` finds none and programs that need it, such as `tmux`, may fail, as with Tilix. Commands of triggers and links run in the sandbox, as with Tilix. Uses `getent` and `/bin/sh` of the host instead of an own helper program |
 

@@ -22,12 +22,15 @@ with the version you downloaded:
 
     sudo apt install ./tilix-rs_0.1.0_amd64.deb
 
-**Update:** there are no automatic updates. Download the `.deb` of the new release and install it in the same way. Your
+**Update:** at the first start, Tilix-rs asks whether it may look for new versions. If you agree, it asks GitHub once a day
+and notifies you. GitHub sees your IP address, but not your version. You can change this under Preferences > Global. It never
+installs anything: download the `.deb` of the new release and install it in the same way. Your
 settings stay. Close all windows of Tilix-rs and start it again to use the new version.
 
 **Remove:** `sudo apt remove tilix-rs`. This keeps your settings.
 
-If you installed it from source before, run `./uninstall.sh` first, or that copy may start instead of the package.
+If you installed it from source before, run `./uninstall.sh` first. Otherwise that copy may start instead,
+or its old settings files keep the package from starting.
 
 At the first start it offers to copy the settings of Tilix, which stay as they are. `man tilix-rs` describes the options.
 
@@ -39,12 +42,15 @@ At the first start it offers to copy the settings of Tilix, which stay as they a
 
 Needs Rust 1.95, GTK 4.14, VTE 0.76 and GLib 2.80 or newer. On Ubuntu 24.04:
 
-    sudo apt install libgtk-4-dev libvte-2.91-gtk4-dev libglib2.0-dev-bin
+    sudo apt install libgtk-4-dev libvte-2.91-gtk4-dev libsoup-3.0-dev libglib2.0-dev-bin
     cargo build --release
     ./install.sh            # to ~/.local, or give another prefix such as /usr/local
     ./uninstall.sh          # with the same prefix; keeps your settings
 
 To try it without installing, use `cargo run`.
+
+For packages that a package manager updates, `cargo build --release --no-default-features` leaves out the update check and
+libsoup.
 
 **Debian package:** `packaging/build-deb.sh` packs the release build as a `.deb` in `target/deb`. It needs `dpkg-dev`
 and `python3`, and adds the licenses of the Rust libraries.

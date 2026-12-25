@@ -90,6 +90,16 @@ pub fn global(settings: &gio::Settings) -> gtk::ScrolledWindow {
     ] {
         form.check(key, title);
     }
+
+    #[cfg(feature = "update-check")]
+    {
+        form.heading("Updates");
+        form.check(
+            "update-check",
+            "Ask GitHub once a day whether there is a new version",
+        );
+        form.wide(&crate::update::check_now_row());
+    }
     form.into_page()
 }
 

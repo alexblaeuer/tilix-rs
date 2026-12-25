@@ -22,6 +22,8 @@ mod shell;
 mod terminal;
 mod thumbnail;
 mod title;
+#[cfg(feature = "update-check")]
+mod update;
 mod vte_info;
 mod window;
 

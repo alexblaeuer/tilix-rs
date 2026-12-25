@@ -72,6 +72,7 @@ def start(monitors=('1280x800',), app_args=None, pre=None):
     gset('org.gnome.desktop.session', 'idle-delay', '0')
     gset('org.gnome.shell', 'welcome-dialog-last-shown-version', "'99'")
     gset(SET, 'tilix-import-offered', 'true')
+    gset(SET, 'update-check-offered', 'true')
     gset(SET, 'warn-vte-config-issue', 'false')
     gset(PL, 'list', f"['{UU}']")
     gset(PL, 'default', f"'{UU}'")
