@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Write};
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::net::UnixStream;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -48,11 +48,21 @@ pub fn is_sandboxed() -> bool {
 
 /// Whether the host has such a directory. The sandbox has its own /usr, for example.
 pub fn is_dir(path: &Path) -> bool {
-    let on_host = || {
-        path.strip_prefix("/")
-            .map(|p| Path::new("/run/host").join(p))
-    };
-    path.is_dir() || (is_sandboxed() && on_host().is_ok_and(|p| p.is_dir()))
+    path.is_dir() || (is_sandboxed() && on_host(path).is_some_and(|p| p.is_dir()))
+}
+
+/// Whether the host has such a file, no matter what the sandbox has.
+pub fn is_file(path: &Path) -> bool {
+    if is_sandboxed() {
+        return on_host(path).is_some_and(|p| p.is_file());
+    }
+    path.is_file()
+}
+
+/// Where the sandbox sees a path of the host.
+fn on_host(path: &Path) -> Option<PathBuf> {
+    let path = path.strip_prefix("/").ok()?;
+    Some(Path::new("/run/host").join(path))
 }
 
 /// The arguments of the HostCommand method. `files` go to the file descriptors 0, 1

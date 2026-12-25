@@ -15,6 +15,7 @@ use vte4::prelude::*;
 
 use super::TerminalPane;
 use super::location::is_local_host;
+use super::{shell_setup, spawn};
 use crate::bookmark::{self, Kind, Remote};
 use crate::prefs::title_entry::{Scope, with_variables};
 use crate::window::dialogs;
@@ -296,20 +297,41 @@ impl TerminalPane {
     fn warn_configuration(&self) {
         CONFIG_WARNED.set(true);
         let content = dialogs::content_box();
-        let text = gtk::Label::builder()
-            .label(
-                "There appears to be an issue with the configuration of the terminal.\n\
-                 This issue is not serious, but correcting it will improve your experience.\n\
-                 Click the link below for more information:",
-            )
-            .xalign(0.0)
-            .build();
-        content.append(&text);
-        content.append(&gtk::LinkButton::new(CONFIG_HELP));
+        content.append(&wrapped(
+            "Your shell does not report its current directory. New terminals may open in the \
+             wrong folder, and titles may not show the current one.",
+        ));
+        if let Some((file, lines)) = shell_setup::manual_setup(&spawn::user_shell()) {
+            content.append(&wrapped(&format!(
+                "To fix this, add these lines to the end of {file}:"
+            )));
+            let lines = gtk::Label::builder()
+                .label(lines)
+                .xalign(0.0)
+                .selectable(true)
+                .css_classes(["monospace"])
+                .build();
+            content.append(&lines);
+            if !self.profile().boolean("login-shell") {
+                let mut text = "Or turn on \u{201c}Run command as a login shell\u{201d} in the \
+                                preferences of the profile, under Command."
+                    .to_owned();
+                // It loads the script first, and then this file.
+                if file == "~/.bashrc" {
+                    text += " This does not help if ~/.bashrc sets PROMPT_COMMAND.";
+                }
+                content.append(&wrapped(&text));
+            }
+            content.append(&wrapped("Then open a new terminal."));
+        }
+        content.append(&gtk::LinkButton::with_label(
+            CONFIG_HELP,
+            "More information in the manual of Tilix",
+        ));
         let ignore = gtk::CheckButton::with_label("Do not show this message again");
         content.append(&ignore);
         let window = gtk::Window::builder()
-            .title("Configuration Issue Detected")
+            .title("Shell Configuration")
             .modal(true)
             .destroy_with_parent(true)
             .resizable(false)
@@ -341,9 +363,19 @@ impl TerminalPane {
             Some(gtk::NamedAction::new("window.close")),
         ));
         window.add_controller(keys);
-        window.present();
+        // Before it opens, or GTK focuses the lines and selects them.
         close.grab_focus();
+        window.present();
     }
+}
+
+fn wrapped(text: &str) -> gtk::Label {
+    gtk::Label::builder()
+        .label(text)
+        .xalign(0.0)
+        .wrap(true)
+        .max_width_chars(60)
+        .build()
 }
 
 fn label(text: &str) -> gtk::Label {

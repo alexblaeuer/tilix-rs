@@ -151,7 +151,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `always-use-regex-in-search` | b | `false` | terminal/search.d:216 | 5 | done |  |
 | `search-default-wrap-around` | b | `true` | terminal/terminal.d:902 | 5 | done |  |
 | `encodings` | as | `["UTF-8"]` | terminal/terminal.d:475 | 5 | done |  |
-| `warn-vte-config-issue` | b | `true` | application.d:821 | 5 | done |  |
+| `warn-vte-config-issue` | b | `true` | application.d:821 | 5 | done | The message says what to change. Rarely needed, since bash loads the script of VTE by itself |
 | `focus-follow-mouse` | b | `false` | terminal/terminal.d:1018 | 5 | done | Acts when the pointer enters a terminal |
 | `background-image` | s | `''` | application.d:332 | 3 | done |  |
 | `background-image-mode` | enum Tilix.Background.Image.Mode | `'scale'` | appwindow.d:2032 | 3 | done |  |
@@ -436,6 +436,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | `TILIX_QUAKE` | terminal/terminal.d:2736 | 7 | done | Set in the quake window only |
 | Proxy variables | terminal/terminal.d:3097 | 1 | done |  |
 | OSC 7 script `tilix_int.sh` | data/scripts/tilix_int.sh | 8 | done | Installed as `tilix-rs_int.sh`. Keeps an existing `PROMPT_COMMAND` |
+| Loading the script of VTE | - | 8 | done | Not in Tilix. A bash that is not a login shell gets a `PROMPT_COMMAND` that loads `/etc/profile.d/vte-2.91.sh`. Not for other shells, or if `~/.bashrc` replaces `PROMPT_COMMAND` |
 
 ## Tilix bugs
 

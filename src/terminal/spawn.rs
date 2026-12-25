@@ -8,6 +8,7 @@ use std::path::Path;
 
 use gio::prelude::*;
 
+use super::shell_setup;
 use crate::{host, settings, vte_info};
 
 const KNOWN_SHELLS: &[&str] = &[
@@ -27,10 +28,12 @@ const KNOWN_SHELLS: &[&str] = &[
 pub struct Launch {
     pub argv: Vec<String>,
     pub flags: glib::SpawnFlags,
+    /// Variables that only this program needs.
+    pub environment: Vec<String>,
 }
 
 /// The user's shell: passwd entry, then $SHELL, then a list of known shells.
-fn user_shell() -> String {
+pub fn user_shell() -> String {
     if host::is_sandboxed() {
         return host::user_shell().unwrap_or_else(|| "/bin/sh".to_owned());
     }
@@ -57,10 +60,20 @@ pub fn launch(profile: &gio::Settings, command: Option<&str>) -> Result<Launch, 
         Some(command) => command_launch(&command),
         None => {
             let (shell, login) = (user_shell(), profile.boolean("login-shell"));
-            Ok(if host::is_sandboxed() {
+            // Login shells load the script themselves.
+            let environment = if login {
+                Vec::new()
+            } else {
+                shell_setup::environment(&shell)
+            };
+            let launch = if host::is_sandboxed() {
                 host_shell_launch(shell, login)
             } else {
                 shell_launch(&shell, login)
+            };
+            Ok(Launch {
+                environment,
+                ..launch
             })
         }
     }
@@ -74,6 +87,7 @@ fn command_launch(command: &str) -> Result<Launch, glib::Error> {
             .map(|a| a.to_string_lossy().into_owned())
             .collect(),
         flags: glib::SpawnFlags::SEARCH_PATH | glib::SpawnFlags::SEARCH_PATH_FROM_ENVP,
+        environment: Vec::new(),
     })
 }
 
@@ -85,7 +99,11 @@ fn shell_launch(shell: &str, login: bool) -> Launch {
         argv.push(format!("-{shell}"));
         flags |= glib::SpawnFlags::FILE_AND_ARGV_ZERO;
     }
-    Launch { argv, flags }
+    Launch {
+        argv,
+        flags,
+        environment: Vec::new(),
+    }
 }
 
 /// Flatpak cannot set argv[0], but shells also have an option for this.
@@ -97,6 +115,7 @@ fn host_shell_launch(shell: String, login: bool) -> Launch {
     Launch {
         argv,
         flags: glib::SpawnFlags::DEFAULT,
+        environment: Vec::new(),
     }
 }
 

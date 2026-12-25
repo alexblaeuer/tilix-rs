@@ -17,6 +17,7 @@ mod prompts;
 mod regex;
 mod screen;
 mod search;
+mod shell_setup;
 mod spawn;
 mod sync;
 mod tools;
@@ -735,7 +736,8 @@ impl TerminalPane {
             Err(error) => return self.spawn_failed(&error),
         };
         let quake = self.window().is_some_and(|w| w.is_quake());
-        let environment = spawn::environment(uuid, &directory, quake);
+        let mut environment = spawn::environment(uuid, &directory, quake);
+        environment.extend(launch.environment);
         if host::is_sandboxed() {
             return self.spawn_on_host(&directory, &launch.argv, &environment);
         }
