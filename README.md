@@ -8,7 +8,28 @@ problems with Tilix-rs here and not to Tilix.
 
 **Status:** all 8 milestones are done. [PARITY.md](PARITY.md) lists every feature of Tilix 1.9.7, what differs and what was left out.
 
-## Build and install
+## Install
+
+For Ubuntu 24.04, Debian 13 and newer, on 64-bit PCs (amd64). Download the `.deb` file from the
+[latest release](https://github.com/alexblaeuer/alexblaeuer-tilix-rs/releases/latest), then run this in the download folder,
+with the version you downloaded:
+
+    sudo apt install ./tilix-rs_0.1.0_amd64.deb
+
+**Update:** there are no automatic updates. Download the `.deb` of the new release and install it in the same way. Your
+settings stay. Close all windows of Tilix-rs and start it again to use the new version.
+
+**Remove:** `sudo apt remove tilix-rs`. This keeps your settings.
+
+If you installed it from source before, run `./uninstall.sh` first, or that copy may start instead of the package.
+
+At the first start it offers to copy the settings of Tilix, which stay as they are. `man tilix-rs` describes the options.
+
+**Quake mode:** give `tilix-rs --quake` a shortcut in the keyboard settings of the desktop.
+
+**Nautilus:** the menu entries need the package `python3-nautilus`. Run `nautilus -q` after installing.
+
+## Build from source
 
 Needs Rust 1.95, GTK 4.14, VTE 0.76 and GLib 2.80 or newer. On Ubuntu 24.04:
 
@@ -17,8 +38,6 @@ Needs Rust 1.95, GTK 4.14, VTE 0.76 and GLib 2.80 or newer. On Ubuntu 24.04:
     ./install.sh            # to ~/.local, or give another prefix such as /usr/local
     ./uninstall.sh          # with the same prefix; keeps your settings
 
-At the first start it offers to copy the settings of Tilix, which stay as they are. `man tilix-rs` describes the options.
-
 To try it without installing, use `cargo run`.
 
 **Debian package:** `packaging/build-deb.sh` packs the release build as a `.deb` in `target/deb`. It needs `dpkg-dev`
@@ -26,12 +45,6 @@ and `python3`, and adds the licenses of the Rust libraries.
 
 **Release:** set the version in `Cargo.toml` and `data/tilix-rs.1`, add it to the metainfo file, and push a tag such as
 `v0.1.0`. GitHub Actions then runs the tests, builds the package and drafts a release for you to publish.
-
-**Quake mode:** give `tilix-rs --quake` a shortcut in the keyboard settings of the desktop.
-
-**Nautilus:** the menu entries need the package `python3-nautilus`. Run `nautilus -q` after installing.
-
-**Flatpak:** in a sandbox the terminals run on the host, which needs `--talk-name=org.freedesktop.Flatpak`. There is no manifest yet.
 
 ## Test
 
