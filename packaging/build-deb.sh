@@ -1,6 +1,6 @@
 #!/bin/sh
 # Packs the release build as a .deb for the Debian or Ubuntu release it runs on.
-# It installs on that release and on newer ones. Needs dpkg-dev.
+# It installs on that release and on newer ones. Needs dpkg-dev and python3.
 # Usage: cargo build --release && packaging/build-deb.sh
 # The package goes to target/deb. DEB_MAINTAINER sets another "Name <email>".
 set -eu
@@ -10,8 +10,8 @@ url=https://github.com/alexblaeuer/alexblaeuer-tilix-rs
 maintainer=${DEB_MAINTAINER:-The Tilix-rs developers <alexblaeuer@users.noreply.github.com>}
 fail() { echo "$1" >&2; exit 1; }
 
-for command in dpkg-deb dpkg-shlibdeps dpkg-architecture strip gzip; do
-    command -v "$command" >/dev/null || fail "The command $command is missing (Ubuntu: dpkg-dev, binutils)"
+for command in dpkg-deb dpkg-shlibdeps dpkg-architecture strip gzip cargo rustc python3; do
+    command -v "$command" >/dev/null || fail "The command $command is missing (Ubuntu: dpkg-dev, binutils, python3)"
 done
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 [ -n "$version" ] || fail "Cargo.toml has no version"
@@ -32,11 +32,20 @@ doc=$root/usr/share/doc/$name
 install -Dm 644 README.md "$doc/README.md"
 install -Dm 644 PARITY.md "$doc/PARITY.md"
 gzip -n9 "$doc/PARITY.md"
+packaging/third-party-licenses.py >"$doc/THIRD-PARTY-LICENSES.txt"
+gzip -n9 "$doc/THIRD-PARTY-LICENSES.txt"
+# The standard library of Rust is in the program too.
+rust_notice=$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html
+[ -f "$rust_notice" ] || fail "Rust's $rust_notice is missing. Use a toolchain from rustup"
+install -m 644 "$rust_notice" "$doc/RUST-STANDARD-LIBRARY.html"
+gzip -n9 "$doc/RUST-STANDARD-LIBRARY.html"
 cat >"$doc/copyright" <<END
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: $name
 Source: $url
 Comment: A port of Tilix, https://github.com/gnunn1/tilix
+ The program contains Rust libraries under other licenses. Their notices are in
+ THIRD-PARTY-LICENSES.txt.gz and RUST-STANDARD-LIBRARY.html.gz in this folder.
 
 Files: *
 Copyright: Gerald Nunn, the Tilix contributors and the Tilix-rs developers
