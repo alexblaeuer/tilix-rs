@@ -286,7 +286,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 
 | Feature | D source | M | Status | Notes |
 |---|---|---|---|---|
-| Single instance, second launch follows new-instance-mode | application.d:409 | 3 | done |  |
+| Single instance, second launch follows new-instance-mode | application.d:409 | 3 | done | On Wayland an open window only comes to the front if the launch has an activation token |
 | D-Bus activation and service file | data/dbus/ | 8 | done | |
 | Desktop file with New Window / New Session / Preferences | data/pkg/desktop/ | 8 | done | |
 | About dialog | application.d:167 | 1 | done |  |
@@ -485,64 +485,69 @@ Fixed by default; file formats stay compatible.
 
 ## Manual checks
 
-Added as each milestone lands. These need a person and a real desktop.
+Added as each milestone lands. Open ones need a person and a real desktop.
+
+Ticked ones were run by `tests/ui/run.sh` on 2026-12-25, in GNOME Shell 46 with GTK 4.14 and VTE 0.76: headless on
+Wayland, and on a virtual X11 display. It uses simulated mouse and keyboard, new settings and no real hardware. "Look" means that
+screenshots were legible and complete, not that they are pretty.
 
 ### Milestone 1
 
-- [ ] Transparency: with a profile at 15%, the desktop shows through the terminal but not the header bar.
-- [ ] Theme: with theme colors on, switching between light and dark recolors open terminals.
-- [ ] Mouse: select and drag, middle-click paste, wheel scrolling, scrollbar dragging.
+- [x] Transparency: with a profile at 15%, the desktop shows through the terminal but not the header bar. *Automated: Wayland and X11.*
+- [x] Theme: with theme colors on, switching between light and dark recolors open terminals. *Automated: Wayland and X11.*
+- [x] Mouse: select and drag, middle-click paste, wheel scrolling, scrollbar dragging. *Automated: Wayland and X11.*
 - [ ] Bell: `printf '\a'` is heard.
 - [ ] Input: dead keys, compose and any input method you use.
-- [ ] Menu: open it with the mouse; the keyboard stays in the terminal afterwards.
-- [ ] Mouse pointer hides while typing with `auto-hide-mouse` on.
+- [x] Menu: open it with the mouse; the keyboard stays in the terminal afterwards. *Automated: Wayland and X11; closed with Esc and with a click outside.*
+- [x] Mouse pointer hides while typing with `auto-hide-mouse` on. *Automated: Wayland and X11.*
 
 ### Milestone 2
 
 Automated runs used a virtual X11 display without a window manager or compositor.
 
 - [ ] Sessions: open one of your own Tilix session files with `tilix-rs -s FILE`.
-- [ ] Look: handles, focused title bar, sidebar and drop highlight, in light and dark, with a transparent profile.
-- [ ] Drag and drop on your desktop: a terminal by its title bar and with Alt+drag. GNOME may use Alt+drag itself.
-- [ ] Detach: drop a terminal, a sidebar row and a tab on the desktop and on another program's window.
-- [ ] Fullscreen with F11, and back.
+- [x] Look: handles, focused title bar, sidebar and drop highlight, in light and dark, with a transparent profile. *Automated: Wayland.*
+- [x] Drag and drop on your desktop: a terminal by its title bar and with Alt+drag. GNOME may use Alt+drag itself. *Automated: Wayland and X11.*
+- [x] Detach: drop a terminal, a sidebar row and a tab on the desktop and on another program's window. *Automated: Wayland and X11; only the tab was dropped on another program's window.*
+- [ ] Escape during a drag to the desktop cancels it. *Automated on Wayland.* On the virtual X11 display GTK does not see the key, so try it on X11.
+- [x] Fullscreen with F11, and back. *Automated: Wayland and X11.*
 - [ ] File dialogs: open several files at once; save, cancel and overwrite. These use the desktop portal.
-- [ ] Focus: after closing a dialog or the sidebar, typing goes to the terminal.
-- [ ] Shortcuts that GNOME may take first: Ctrl+Alt+D, Ctrl+Alt+arrow keys.
-- [ ] Wayland login: repeat drag and drop, detaching and resizing with the mouse.
+- [x] Focus: after closing a dialog or the sidebar, typing goes to the terminal. *Automated: Wayland and X11.*
+- [ ] Shortcuts that GNOME may take first: Ctrl+Alt+D, Ctrl+Alt+arrow keys. Ctrl+Alt+D works with the default settings of GNOME. The arrow keys were not tried.
+- [x] Wayland login: repeat drag and drop, detaching and resizing with the mouse. *Automated: Wayland.*
 
 ### Milestone 3
 
 - [ ] Import: the first start offers your Tilix settings. Afterwards both apps look alike, and Tilix still has its own settings.
-- [ ] Transparency with a background image, and with `enable-transparency` off.
-- [ ] Dark mode: switch it in the system settings while the app is open.
-- [ ] Dimming: set `dim-transparency-percent` to 30 in a profile and move between terminals.
-- [ ] `--maximize`, `--full-screen` and `--minimize`. With `window-save-state` on, a maximized window opens maximized again.
-- [ ] Window styles: `--window-style` with `disable-csd`, `disable-csd-hide-toolbar` and `borderless`.
-- [ ] Second launch with each `new-instance-mode`: the window comes to the front.
-- [ ] Wayland login: window styles and window state.
+- [x] Transparency with a background image, and with `enable-transparency` off. *Automated: Wayland and X11; with `enable-transparency` off, 1/255 still shines through, which is not visible.*
+- [x] Dark mode: switch it in the system settings while the app is open. *Automated: Wayland and X11.*
+- [x] Dimming: set `dim-transparency-percent` to 30 in a profile and move between terminals. *Automated: Wayland and X11.*
+- [x] `--maximize`, `--full-screen` and `--minimize`. With `window-save-state` on, a maximized window opens maximized again. *Automated: Wayland and X11.*
+- [x] Window styles: `--window-style` with `disable-csd`, `disable-csd-hide-toolbar` and `borderless`. *Automated: Wayland and X11.*
+- [x] Second launch with each `new-instance-mode`: the window comes to the front. *Automated: Wayland and X11. On Wayland the launching program has to pass an activation token; a command typed in a terminal has none, so that only new windows come to the front.*
+- [x] Wayland login: window styles and window state. *Automated: Wayland.*
 
 ### Milestone 4
 
-- [ ] Preferences next to an open terminal: changes to font, colors, cursor and title show right away.
+- [x] Preferences next to an open terminal: changes to font, colors, cursor and title show right away. *Automated: Wayland and X11.*
 - [ ] Font, color and image dialogs of your desktop open, and the choice is used.
-- [ ] Change a shortcut to a combination the desktop uses itself, such as Super+T. On Wayland the desktop may ask for permission.
+- [x] Change a shortcut to a combination the desktop uses itself, such as Super+T. On Wayland the desktop may ask for permission. *Automated: Wayland and X11; Wayland asks for permission.*
 - [ ] Your own profiles and color schemes from Tilix are listed, and the scheme in use is recognized.
-- [ ] Look of the window in light and dark mode.
+- [x] Look of the window in light and dark mode. *Automated: Wayland.*
 
 ### Milestone 5
 
 - [ ] Links: Ctrl+click opens your browser, mail program and file manager; right-click offers Open and Copy.
 - [ ] Your own custom links, if you use any. `$1` in single quotes no longer expands.
-- [ ] Synchronize Input from the window menu: type, use arrow keys and Ctrl+C, paste, and try an editor in all terminals.
+- [x] Synchronize Input from the window menu: type, use arrow keys and Ctrl+C, paste, and try an editor in all terminals. *Automated: Wayland and X11.*
 - [ ] Synchronized input with dead keys, compose or an input method.
-- [ ] Copy and paste to and from other programs, including middle click and `copy-on-select`.
-- [ ] Drop files from your file manager and text from a browser on a terminal.
+- [x] Copy and paste to and from other programs, including middle click and `copy-on-select`. *Automated: Wayland and X11.*
+- [x] Drop files from your file manager and text from a browser on a terminal. *Automated: Wayland and X11; files from Nautilus, text from a test program instead of a browser.*
 - [ ] Ctrl+scroll zoom with a touchpad, with `control-scroll-zoom` on.
-- [ ] Bell: with "icon" in the profile, `printf '\a'` shows a spinner in the title bar.
-- [ ] Window title: one click edits it, a double click still maximizes, dragging still moves the window.
-- [ ] Look of menus, search bar and dialogs in light and dark.
-- [ ] Menu and focus on Wayland: title menu, context menu, clipboard and drops.
+- [x] Bell: with "icon" in the profile, `printf '\a'` shows a spinner in the title bar. *Automated: Wayland and X11.*
+- [x] Window title: one click edits it, a double click still maximizes, dragging still moves the window. *Automated: Wayland and X11.*
+- [x] Look of menus, search bar and dialogs in light and dark. *Automated: Wayland; no dialogs in dark.*
+- [x] Menu and focus on Wayland: title menu, context menu, clipboard and drops. *Automated: Wayland.*
 
 ### Milestone 6
 
@@ -551,18 +556,18 @@ GNOME only shows notifications of programs it knows. Until there is an installer
     sed "s|^Exec=.*|Exec=$PWD/target/debug/tilix-rs|" data/io.github.alexblaeuer.TilixRs.desktop \
         > ~/.local/share/applications/io.github.alexblaeuer.TilixRs.desktop
 
-- [ ] Run `sleep 5`, go to another window: a notification comes, and a click on it raises the terminal.
-- [ ] Monitor Silence from the title menu, with a threshold in the profile.
+- [x] Run `sleep 5`, go to another window: a notification comes, and a click on it raises the terminal. *Automated: Wayland and X11.*
+- [x] Monitor Silence from the title menu, with a threshold in the profile. *Automated: Wayland and X11.*
 - [ ] Your own triggers, if you use any, also in a real SSH session with an editor.
-- [ ] A profile with a rule for a host or directory: it comes and goes with it.
+- [x] A profile with a rule for a host or directory: it comes and goes with it. *Automated: Wayland and X11; with a directory, not with a host.*
 - [ ] Badge and margin with your colors, font and transparency. Scrolling stays smooth.
-- [ ] Next and previous prompt, after giving them shortcuts.
+- [x] Next and previous prompt, after giving them shortcuts. *Automated: Wayland and X11.*
 
 ### Milestone 7
 
-- [ ] Give `tilix-rs --quake` a shortcut in the desktop's settings. It shows and hides the window, which has the keyboard.
-- [ ] Quake with two monitors: on the one with the pointer, or on the one from the settings. Also with a scaled display.
-- [ ] Quake on Wayland.
+- [x] Give `tilix-rs --quake` a shortcut in the desktop's settings. It shows and hides the window, which has the keyboard. *Automated: Wayland and X11.*
+- [ ] Quake with two monitors: on the one with the pointer, or on the one from the settings. Also with a scaled display. On Wayland the window opened on the monitor with the pointer. Two monitors on X11 and a scaled display could not be simulated.
+- [x] Quake on Wayland. *Automated: Wayland.*
 - [ ] Insert a password with your real keyring, also after locking it.
 - [ ] Import your bookmarks in Preferences > Bookmarks, and use one for SSH.
 - [ ] Nautilus: copy `data/nautilus/open-tilix-rs.py` to `~/.local/share/nautilus-python/extensions/`, have `tilix-rs` in
@@ -570,10 +575,11 @@ GNOME only shows notifications of programs it knows. Until there is an installer
 
 ### Milestone 8
 
-- [ ] `cargo build --release && ./install.sh`, then start Tilix-rs from the application overview. Right-click its icon for
-  New Window, New Session and Preferences.
-- [ ] `man tilix-rs`
-- [ ] `./uninstall.sh` removes it again and keeps the settings.
+- [x] `cargo build --release && ./install.sh`, then start Tilix-rs from the application overview. Right-click its icon for
+  New Window, New Session and Preferences. *Automated: Wayland and X11; in a temporary prefix, and the three entries were
+  started without the right-click menu.*
+- [x] `man tilix-rs` *Automated: Wayland and X11.*
+- [x] `./uninstall.sh` removes it again and keeps the settings. *Automated: Wayland and X11; from a temporary prefix.*
 
 ## Full-screen programs
 

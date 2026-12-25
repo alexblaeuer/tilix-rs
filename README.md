@@ -31,6 +31,7 @@ To try it without installing, use `cargo run`.
 
     cargo test
     tests/smoke.sh      # needs xvfb-run and dbus-run-session
+    tests/ui/run.sh     # about 10 minutes; needs GNOME Shell, Xvfb, python3-gi and python3-pil
 
 ## Made with AI
 

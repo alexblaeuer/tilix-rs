@@ -1,0 +1,80 @@
+"""Transparency, background image, dark mode and dimming."""
+from harness import *
+start()
+launch('-w', '/usr')
+P = prof()
+w = main_win()
+
+def transparency():
+    typ('clear\n')
+    time.sleep(0.4)
+    move(5, 700)
+    shot('op')
+    gset(P, 'background-transparency-percent', '15')
+    time.sleep(0.6)
+    shot('tr')
+    pts = [(700, 300), (400, 500), (600, 560), (300, 350)]
+    a = [col('op', w, *p) for p in pts]
+    b = [col('tr', w, *p) for p in pts]
+    check('terminal is see-through at 15%', a != b and len(set(b)) > 1, (a, b))
+    h = [(300, 8), (520, 30), (560, 20)]
+    check('header bar stays opaque', [col('op', w, *p) for p in h] == [col('tr', w, *p) for p in h], [(col('op', w, *p), col('tr', w, *p)) for p in h])
+    gset(SET, 'enable-transparency', 'false')
+    time.sleep(0.6)
+    shot('troff')
+    check('enable-transparency off makes it opaque', all((near(col('troff', w, *p), c, 2) for p, c in zip(pts, a))), [col('troff', w, *p) for p in pts])
+    from PIL import Image
+    im = Image.new('RGB', (200, 200), (200, 0, 0))
+    im.paste((0, 0, 200), (100, 0, 200, 200))
+    im.save(S + '/bg.png')
+    gset(SET, 'enable-transparency', 'true')
+    gset(SET, 'background-image', S + '/bg.png')
+    gset(SET, 'background-image-mode', 'stretch')
+    time.sleep(1)
+    shot('bg')
+    l, r = (col('bg', w, 200, 400), col('bg', w, 600, 400))
+    check('background image shows through terminal', l[0] > l[2] and r[2] > r[0], (l, r))
+    check('image, not desktop, is behind it', col('bg', w, 200, 400) == col('bg', w, 220, 500))
+    gset(SET, 'enable-transparency', 'false')
+    time.sleep(0.6)
+    shot('bgoff')
+    print('   image with transparency off:', col('bgoff', w, 200, 400), col('bgoff', w, 600, 400))
+    gset(SET, 'enable-transparency', 'true')
+    gset(SET, 'background-image', "''")
+    gset(P, 'background-transparency-percent', '0')
+    time.sleep(0.5)
+
+def theme():
+    shot('light')
+    a = col('light', w, 700, 400)
+    gset('org.gnome.desktop.interface', 'color-scheme', 'prefer-dark')
+    time.sleep(1)
+    shot('dark')
+    b = col('dark', w, 700, 400)
+    hb = col('dark', w, 520, 30)
+    check('desktop dark mode recolors open terminal and header', sum(b) < 200 and sum(hb) < 300 and (sum(a) > 600), (a, b, hb))
+    gset('org.gnome.desktop.interface', 'color-scheme', 'default')
+    time.sleep(1)
+    shot('light2')
+    check('and back to light', col('light2', w, 700, 400) == a)
+    gset(SET, 'theme-variant', 'dark')
+    time.sleep(0.8)
+    shot('dark2')
+    check('theme-variant dark', sum(col('dark2', w, 700, 400)) < 200)
+    gset(SET, 'theme-variant', 'system')
+    time.sleep(0.6)
+
+def dim():
+    from PIL import Image
+    key('ctrl+alt+r')
+    time.sleep(1)
+    gset(P, 'dim-transparency-percent', '30')
+    time.sleep(0.6)
+    f = lambda n: [min((min(p) for p in Image.open(f'{S}/{n}.png').convert('RGB').crop((int(w['x']) + x, int(w['y']) + 85, int(w['x']) + x + 90, int(w['y']) + 300)).getdata())) for x in (5, 415)]
+    shot('d1')
+    key('alt+left')
+    time.sleep(0.6)
+    shot('d2')
+    a, b = (f('d1'), f('d2'))
+    check('the terminal without focus is dimmed, and it follows', a[0] > a[1] + 40 and b[1] > b[0] + 40, (a, b))
+run(transparency, theme, dim)
