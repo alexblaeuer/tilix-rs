@@ -21,6 +21,11 @@ At the first start it offers to copy the settings of Tilix, which stay as they a
 
 To try it without installing, use `cargo run`.
 
+**Debian package:** `packaging/build-deb.sh` packs the release build as a `.deb` in `target/deb`. It needs `dpkg-dev`.
+
+**Release:** set the version in `Cargo.toml` and `data/tilix-rs.1`, add it to the metainfo file, and push a tag such as
+`v0.1.0`. GitHub Actions then runs the tests, builds the package and drafts a release for you to publish.
+
 **Quake mode:** give `tilix-rs --quake` a shortcut in the keyboard settings of the desktop.
 
 **Nautilus:** the menu entries need the package `python3-nautilus`. Run `nautilus -q` after installing.
