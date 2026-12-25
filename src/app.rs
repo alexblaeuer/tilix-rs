@@ -349,19 +349,28 @@ fn open_window(app: &gtk::Application, options: &Options) {
     }
 }
 
+const REPOSITORY: &str = "https://github.com/alexblaeuer/tilix-rs";
+
 fn show_about(app: &gtk::Application) {
     let dialog = gtk::AboutDialog::builder()
         .program_name("Tilix-rs")
         .logo_icon_name(settings::APP_ID)
         .version(env!("CARGO_PKG_VERSION"))
         .comments("A tiling terminal emulator. Unofficial port of Tilix to Rust and GTK 4, not affiliated with the Tilix project.")
-        .copyright("Based on Tilix, Copyright © 2020 Gerald Nunn")
+        .copyright("Copyright © 2026 Alex Bläuer\nBased on Tilix, Copyright © 2020 Gerald Nunn")
+        .website(REPOSITORY)
+        .website_label("Tilix-rs on GitHub")
+        .authors(["Alex Bläuer https://github.com/alexblaeuer"])
         .license_type(gtk::License::Mpl20)
         .modal(true)
         .build();
     dialog.add_credit_section(
         "Original application",
-        &["Gerald Nunn and the Tilix contributors"],
+        &[
+            "Tilix https://github.com/gnunn1/tilix",
+            "Gerald Nunn",
+            "The Tilix contributors https://github.com/gnunn1/tilix/blob/master/CREDITS.md",
+        ],
     );
     dialog.set_transient_for(app.active_window().as_ref());
     dialog.present();
