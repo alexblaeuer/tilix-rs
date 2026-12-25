@@ -4,6 +4,10 @@
  */
 //! Dragging terminals and sessions onto terminals, and dropping other content.
 
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
 use gtk::gdk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -14,6 +18,8 @@ use crate::{profile, thumbnail};
 
 /// Size of the picture under the pointer, relative to the real thing.
 const ICON_SCALE: f32 = 0.2;
+/// Time in which the user lets go of Escape after cancelling a drag with it.
+const ESCAPE_DELAY: Duration = Duration::from_millis(250);
 
 /// Lets `widget` be the grip for dragging something out of the application's
 /// windows or onto a terminal. `content` decides whether a drag starts.
@@ -37,15 +43,53 @@ pub fn add_drag_source<W, C>(
         }
         Some(gdk::ContentProvider::for_value(&content.to_value()))
     });
-    source.connect_drag_cancel(move |_, _, reason| {
-        if reason == gdk::DragCancelReason::NoTarget {
-            dropped_outside();
-            // Handled, so there is no animation back to where it came from.
-            return true;
+    let dropped_outside = Rc::new(dropped_outside);
+    source.connect_drag_cancel(move |source, drag, reason| {
+        // True is for handled, so there is no animation back to where it came from.
+        match reason {
+            gdk::DragCancelReason::NoTarget => {
+                dropped_outside();
+                true
+            }
+            // All that Wayland tells, also after Escape.
+            gdk::DragCancelReason::Error if drag.display().backend().is_wayland() => {
+                if let Some(root) = source.widget().and_then(|widget| widget.root()) {
+                    let dropped_outside = dropped_outside.clone();
+                    unless_escaped(&root, move || dropped_outside());
+                }
+                true
+            }
+            _ => false,
         }
-        false
     });
     widget.add_controller(source);
+}
+
+/// Calls `run` soon, unless the user has just pressed Escape. The desktop keeps the
+/// press for itself during a drag, but the window gets the release.
+fn unless_escaped(root: &gtk::Root, run: impl FnOnce() + 'static) {
+    let escaped = Rc::new(Cell::new(false));
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    keys.connect_key_released(glib::clone!(
+        #[strong]
+        escaped,
+        move |_, key, _, _| {
+            if key == gdk::Key::Escape {
+                escaped.set(true);
+            }
+        }
+    ));
+    root.add_controller(keys.clone());
+    let root = root.downgrade();
+    glib::timeout_add_local_once(ESCAPE_DELAY, move || {
+        if let Some(root) = root.upgrade() {
+            root.remove_controller(&keys);
+        }
+        if !escaped.get() {
+            run();
+        }
+    });
 }
 
 /// Accepts the kinds of content that `add_drag_source` offers.
@@ -80,9 +124,11 @@ impl TerminalPane {
             ),
             detach(&weak),
         );
-        // Alt+drag moves the pane; all other drags belong to the terminal.
+        // Alt+drag moves the pane; all other drags belong to the terminal. VTE claims
+        // every press, which ends other gestures of the same widget but not those of
+        // its parent.
         add_drag_source(
-            &imp.vte,
+            &imp.scrolled,
             gtk::PropagationPhase::Capture,
             glib::clone!(
                 #[strong]

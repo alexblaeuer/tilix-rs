@@ -77,7 +77,12 @@ impl TerminalPane {
             .menu_model(&menu)
             .focus_on_click(false)
             .build();
-        return_focus(&options, &search.entry);
+        let entry = search.entry.downgrade();
+        return_focus(&options, move || {
+            if let Some(entry) = entry.upgrade() {
+                entry.grab_focus();
+            }
+        });
         let entry = linked(&[search.entry.upcast_ref(), options.upcast_ref()]);
 
         let button = |icon: &str, tooltip: &str, action: &str| {

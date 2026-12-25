@@ -10,7 +10,7 @@ mod clipboard;
 pub mod dnd;
 mod links;
 pub mod location;
-mod menus;
+pub mod menus;
 mod monitor;
 mod process;
 mod prompts;

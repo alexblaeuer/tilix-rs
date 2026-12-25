@@ -74,11 +74,15 @@ pub enum Page<'a> {
     Profile(&'a str),
 }
 
+/// The window with the preferences, if it is open.
+pub fn window(app: &gtk::Application) -> Option<Preferences> {
+    let mut windows = app.windows().into_iter();
+    windows.find_map(|w| w.downcast::<Preferences>().ok())
+}
+
 /// Shows the preferences, on a certain page if one is given.
 pub fn show(app: &gtk::Application, page: Option<Page>) {
-    let open = app.windows().into_iter();
-    let open = open.filter_map(|w| w.downcast::<Preferences>().ok()).next();
-    let window = open.unwrap_or_else(|| Preferences::new(app));
+    let window = window(app).unwrap_or_else(|| Preferences::new(app));
     match page {
         Some(Page::Profile(uuid)) => {
             window.select_profile(uuid);

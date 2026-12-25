@@ -15,6 +15,8 @@ use crate::{profile, shell};
 
 /// Hidden option with the terminal that a launch comes from.
 pub const TERMINAL_UUID: &str = "terminalUUID";
+/// Hidden option with the permission of the desktop to come to the front.
+pub const ACTIVATION_TOKEN: &str = "activationToken";
 
 /// Which process a launch belongs to. This has to be known before GApplication reads
 /// the options.
@@ -68,6 +70,8 @@ pub struct Options {
     pub action: Option<String>,
     /// The terminal this comes from.
     pub terminal: Option<String>,
+    /// Lets a window come to the front on Wayland.
+    pub activation_token: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -239,6 +243,14 @@ pub fn add_options(app: &gtk::Application) {
         "Hidden argument to pass terminal UUID",
         Some("TERMINAL_UUID"),
     );
+    app.add_main_option(
+        ACTIVATION_TOKEN,
+        glib::Char::from(0),
+        OptionFlags::HIDDEN,
+        OptionArg::String,
+        "Hidden argument to pass the activation token",
+        Some("TOKEN"),
+    );
 }
 
 /// Reads the options of a local or forwarded invocation. An explicit working
@@ -327,6 +339,7 @@ pub fn parse(command_line: &gio::ApplicationCommandLine) -> Result<Options, u8> 
         quake,
         action: text("action"),
         terminal: text(TERMINAL_UUID),
+        activation_token: text(ACTIVATION_TOKEN),
     })
 }
 

@@ -26,6 +26,7 @@ pub use self::x11::Offset;
 use self::x11::X11Window;
 use crate::cli::{Options, WindowState};
 use crate::session::{Session, Side, TerminalRecord};
+use crate::terminal::menus::return_focus;
 use crate::terminal::{TerminalPane, dnd};
 use crate::{profile, settings, thumbnail, title};
 
@@ -400,6 +401,14 @@ impl Window {
         imp.menu_button.set_tooltip_text(Some("Menu"));
         imp.menu_button.set_menu_model(Some(&menu));
         imp.menu_button.set_focus_on_click(false);
+        return_focus(
+            &imp.menu_button,
+            glib::clone!(
+                #[weak(rename_to = window)]
+                self,
+                move || window.focus_terminal()
+            ),
+        );
 
         let header = gtk::HeaderBar::new();
         header.pack_start(&sessions);

@@ -49,7 +49,20 @@ fn main() -> glib::ExitCode {
     if let Ok(uuid) = std::env::var("TILIX_ID") {
         args.insert(1, format!("--{}={uuid}", cli::TERMINAL_UUID));
     }
+    if let Some(token) = activation_token() {
+        args.insert(1, format!("--{}={token}", cli::ACTIVATION_TOKEN));
+    }
     app::new(&instance).run_with_args(&args)
+}
+
+/// What the desktop gave us to come to the front on Wayland. GTK takes it out of the
+/// environment before `main`, but forgets it if the launch is handed over to a running
+/// instance. The kernel still has the environment that we started with.
+fn activation_token() -> Option<String> {
+    let environment = std::fs::read("/proc/self/environ").ok()?;
+    let mut variables = environment.split(|byte| *byte == 0);
+    let token = variables.find_map(|v| v.strip_prefix(b"XDG_ACTIVATION_TOKEN="))?;
+    String::from_utf8(token.to_vec()).ok()
 }
 
 fn print_versions() {

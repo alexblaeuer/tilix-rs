@@ -5,6 +5,7 @@
 //! The menu of the title bar and the context menu.
 
 use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gio::prelude::*;
@@ -52,7 +53,12 @@ impl TerminalPane {
                 let menu = gio::Menu::new();
                 pane.add_title_entries(&menu);
                 button.set_menu_model(Some(&menu));
-                return_focus(button, pane.vte());
+                let vte = pane.vte().downgrade();
+                return_focus(button, move || {
+                    if let Some(vte) = vte.upgrade() {
+                        vte.grab_focus();
+                    }
+                });
             }
         ));
         // VTE opens the menu itself, once for the mouse and once for the keyboard,
@@ -308,24 +314,23 @@ impl TerminalPane {
     }
 }
 
-/// Gives the keyboard to `target` when the menu of a button closes, unless what
-/// was chosen there has moved it already.
-pub(super) fn return_focus(button: &gtk::MenuButton, target: &impl IsA<gtk::Widget>) {
+/// Calls `give_focus` when the menu of a button closes, unless what was chosen
+/// there has moved the keyboard already.
+pub fn return_focus(button: &gtk::MenuButton, give_focus: impl Fn() + 'static) {
     let Some(popover) = button.popover() else {
         return;
     };
-    let target = target.upcast_ref::<gtk::Widget>();
+    let give_focus = Rc::new(give_focus);
     popover.connect_closed(glib::clone!(
         #[weak]
         button,
-        #[weak]
-        target,
         move |_| {
+            let give_focus = give_focus.clone();
             // The action and GTK's own change of focus come first.
             glib::idle_add_local_once(move || {
                 let focus = button.root().and_then(|root| root.focus());
                 if focus.is_none_or(|f| f == button || f.is_ancestor(&button)) {
-                    target.grab_focus();
+                    give_focus();
                 }
             });
         }

@@ -229,7 +229,11 @@ fn quit(app: &gtk::Application) {
 /// new terminal goes.
 fn open(app: &gtk::Application, options: &Options) {
     if options.preferences {
-        return prefs::show(app, None);
+        prefs::show(app, None);
+        if let Some(window) = prefs::window(app) {
+            use_activation_token(&window, options);
+        }
+        return;
     }
     if options.quake {
         return match windows().into_iter().find(Window::is_quake) {
@@ -262,6 +266,18 @@ fn open(app: &gtk::Application, options: &Options) {
         _ => return open_window(app, options),
     }
     window.reveal();
+    use_activation_token(&window, options);
+}
+
+/// Brings a window to the front that was open before the launch. Wayland only does
+/// that with the token that the program behind the launch has asked for.
+fn use_activation_token(window: &impl IsA<gtk::Window>, options: &Options) {
+    let window = window.as_ref();
+    if let Some(token) = &options.activation_token
+        && WidgetExt::display(window).backend().is_wayland()
+    {
+        window.set_startup_id(token);
+    }
 }
 
 /// Runs the action of a shortcut, in the terminal the launch comes from or else in
@@ -299,6 +315,7 @@ fn run_action(app: &gtk::Application, options: &Options, key: &str) -> Result<()
         && let Some(window) = window
     {
         window.reveal();
+        use_activation_token(&window, options);
     }
     Ok(())
 }
