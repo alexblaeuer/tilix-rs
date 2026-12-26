@@ -64,6 +64,8 @@ and `python3`, and adds the licenses of the Rust libraries.
     tests/smoke.sh      # needs xvfb-run and dbus-run-session
     tests/ui/run.sh     # about 10 minutes; needs GNOME Shell, Xvfb, python3-gi and python3-pil
 
+GitHub Actions runs the first two, the lints and `cargo audit` on every pull request that is not a draft, and on `main`.
+
 To take the screenshots again: `tests/ui/run.sh wayland screenshots`, then copy `target/ui-tests/wayland-screenshots/shot-*.png`
 to `data/screenshots`.
 
