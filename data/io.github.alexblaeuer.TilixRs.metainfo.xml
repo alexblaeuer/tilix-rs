@@ -55,6 +55,13 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.2" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Dead keys such as ~ no longer stay at the cursor after the character is typed</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-25">
       <description>
         <ul>

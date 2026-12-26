@@ -20,7 +20,7 @@ For Ubuntu 24.04, Debian 13 and newer, on 64-bit PCs (amd64). Download the `.deb
 [latest release](https://github.com/alexblaeuer/tilix-rs/releases/latest), then run this in the download folder,
 with the version you downloaded:
 
-    sudo apt install ./tilix-rs_0.1.1_amd64.deb
+    sudo apt install ./tilix-rs_0.1.2_amd64.deb
 
 **Update:** at the first start, Tilix-rs asks whether it may look for new versions. If you agree, it asks GitHub once a day
 and notifies you. GitHub sees your IP address, but not your version. You can change this under Preferences > Global. It never
