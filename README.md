@@ -69,8 +69,8 @@ to `data/screenshots`.
 
 ## Made with AI
 
-The code, tests and documentation of this port were written by Claude, an AI model from Anthropic, in Claude Code. Alex
-Bläuer decided the scope and features, and tries the app out. Commits written this way have a `Co-Authored-By: Claude`
+The code, tests and documentation of this port were written by Claude, an AI model from Anthropic, in Claude Code. 
+The maintainer decided the scope and features, and tries the app out. Commits written this way have a `Co-Authored-By: Claude`
 line, and [CLAUDE.md](CLAUDE.md) has the instructions the AI works with.
 
 Features were tested with unit tests and by running the app in virtual desktop sessions. Not everything has been checked
