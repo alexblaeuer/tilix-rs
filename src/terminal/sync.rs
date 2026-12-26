@@ -45,7 +45,11 @@ impl TerminalPane {
             self,
             move |_, text, size| {
                 pane.note_prompt(text);
-                if pane.imp().feeding.get() || !pane.is_synchronized() || is_reply(text) {
+                if pane.imp().feeding.get() || is_reply(text) {
+                    return;
+                }
+                pane.composing_done();
+                if !pane.is_synchronized() {
                     return;
                 }
                 // Ctrl+Space sends a zero byte, which ends a C string.

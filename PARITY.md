@@ -360,6 +360,7 @@ Source paths are relative to `reference/source/gx/tilix/` unless they start with
 | Search bar | terminal/search.d | 5 | done | `search-default-match-as-regex` works, which Tilix ignores |
 | Links: OSC 8, URL, email, VoIP, news/man | terminal/regex.d:140 | 5 | done | Patterns and test table from Tilix |
 | Custom links | terminal/terminal.d:2580 | 5 | done | Text from the terminal reaches the command as arguments, never as code. Also `${title}` and the other variables |
+| Dead keys | - | 1 | done | IBus 1.5.29 does not tell GTK 4 when a sequence ends, which left a `~` over the cursor. We reset the input method then. Other input methods, such as for Chinese, may still leave their text |
 | Synchronized input | terminal/terminal.d:4012 | 5 | done | Forwards the text VTE sends, without answers of the terminal and mouse events. Programs in different key modes may read arrow keys differently. Typing in a read-only terminal reaches no other one |
 | Read-only, save output, reset, insert number | terminal/terminal.d:492 | 5 | done |  |
 | Layout options dialog | terminal/layout.d | 5 | done |  |
@@ -503,7 +504,8 @@ screenshots were legible and complete, not that they are pretty.
 - [x] Theme: with theme colors on, switching between light and dark recolors open terminals. *Automated: Wayland and X11.*
 - [x] Mouse: select and drag, middle-click paste, wheel scrolling, scrollbar dragging. *Automated: Wayland and X11.*
 - [ ] Bell: `printf '\a'` is heard.
-- [ ] Input: dead keys, compose and any input method you use.
+- [x] Dead keys, with the Swiss layout and IBus. *Automated: Wayland and X11.*
+- [ ] Input: compose and any input method you use.
 - [x] Menu: open it with the mouse; the keyboard stays in the terminal afterwards. *Automated: Wayland and X11; closed with Esc and with a click outside.*
 - [x] Mouse pointer hides while typing with `auto-hide-mouse` on. *Automated: Wayland and X11.*
 

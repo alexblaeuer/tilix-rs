@@ -7,6 +7,7 @@
 mod appearance;
 mod backdrop;
 mod clipboard;
+mod compose;
 pub mod dnd;
 mod links;
 pub mod location;
@@ -121,6 +122,10 @@ mod imp {
         pub title_override: RefCell<Option<String>>,
         /// Where the pointer was when it entered without having moved.
         pub entered_at: Cell<Option<(f64, f64)>>,
+        /// Keys of an unfinished sequence, such as a dead key.
+        pub composing: Cell<u32>,
+        /// A sequence ended, and the input method may still show it.
+        pub composed: Cell<bool>,
         pub child_pid: Cell<Option<i32>>,
         pub title_update_pending: Cell<bool>,
         /// Keys from a session file that this version does not use.
@@ -204,6 +209,7 @@ impl TerminalPane {
         pane.watch_terminal();
         pane.watch_clicks();
         pane.watch_input();
+        pane.watch_dead_keys();
         pane.watch_bell();
         pane.set_up_drag_and_drop();
         // Later, because the child's environment depends on the window.
